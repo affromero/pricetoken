@@ -31,6 +31,7 @@ services:
       timeout: 5s
       retries: 5
   web:
+    init: true
     logging: *bounded-logging
     restart: unless-stopped
     mem_limit: 1536m
@@ -52,7 +53,8 @@ services:
         condition: service_healthy
     volumes:
       - /home/sotto/.claude:/home/node/.claude
-      - analytics-data:/app/data
+      - analytics-data:/app/data:ro
+      - active-analytics:/app/apps/web/data
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-pricetoken}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-pricetoken}
       REDIS_URL: redis://redis:6379
@@ -68,3 +70,8 @@ services:
 volumes:
   pgdata:
   analytics-data:
+    external: true
+    name: pricetoken_analytics-data
+  active-analytics:
+    external: true
+    name: pricetoken_active_20261214

@@ -8,6 +8,7 @@ const revision = 'a'.repeat(40);
 const digest = `registry.example/pricetoken@sha256:${'b'.repeat(64)}`;
 const oldImage = `sha256:${'c'.repeat(64)}`;
 const newImage = `sha256:${'d'.repeat(64)}`;
+const standalone = '380e4eab84b0c0bcc34a661fd91741df683a4745079d20b57f1cbfd9d536eead';
 let directory: string;
 
 function executable(name: string, source: string) {
@@ -34,18 +35,28 @@ const args = process.argv.slice(2);
 const command = args.join(' ');
 fs.appendFileSync(process.env.OPERATIONS, JSON.stringify(args)+'\\n');
 const state = process.env.OPERATIONS + '.image';
+const id = process.env.ADOPT ? '${standalone}' : 'e'.repeat(64);
 if (command === 'inspect --format {{.Image}} pricetoken-web-1') {
   process.stdout.write(fs.existsSync(state) ? fs.readFileSync(state, 'utf8') : '${oldImage}');
 } else if (command === 'inspect pricetoken-web-1') {
-  process.stdout.write(JSON.stringify([{Config:{Env:['PORT=3001']},Mounts:[],HostConfig:{PortBindings:{}}}]));
+  const Labels = process.env.ADOPT ? {} : {'com.docker.compose.project':'pricetoken-runtime'};
+  process.stdout.write(JSON.stringify([{Id:id,State:{Running:true},NetworkSettings:{Networks:{pricetoken_default:{}}},
+    Config:{Labels,Env:['PORT=3001']},Mounts:[],HostConfig:{Init:true,PortBindings:{}}}]));
+} else if (command === 'inspect -f {{.Id}} pricetoken-web-1') process.stdout.write(id);
+else if (command.includes('{{.State.Running}}')) process.stdout.write('false');
+else if (command.includes('{{.Name}}')) process.stdout.write('/pricetoken-pre-compose-init');
+else if (command.includes('{{.HostConfig.Init}}')) process.stdout.write('true');
+else if (args[0]==='rename' && process.env.RENAME_FAIL && args[1]===id && args[2]==='pricetoken-pre-compose-init') {
+  process.exit(1);
 } else if (command.includes('pg_database_size')) process.stdout.write('1024');
 else if (command.startsWith('image inspect')) {
   process.stdout.write(command.includes('revision') ? '${revision}' : command.includes('Architecture') ? 'amd64' : '${newImage}');
 } else if (command.includes('config --format json')) {
-  process.stdout.write(JSON.stringify({services:{web:{environment:{PORT:process.env.SETTINGS_CHANGE ? '3002' : '3001'},ports:process.env.PORT_CHANGE ? [{target:3001,published:'3002',host_ip:'127.0.0.1'}] : []}}}));
+  process.stdout.write(JSON.stringify({services:{web:{init:!process.env.NO_INIT,environment:{PORT:process.env.SETTINGS_CHANGE ? '3002' : '3001'},ports:process.env.PORT_CHANGE ? [{target:3001,published:'3002',host_ip:'127.0.0.1'}] : []}}}));
 } else if (command.includes('schema.prisma') && !command.includes('db push')) {
   process.stdout.write(command.startsWith('run ') && process.env.SCHEMA_CHANGE ? 'new schema' : 'same schema');
-} else if (command.includes('pg_dump')) process.stdout.write('backup');
+} else if (command.includes('test -w /app/apps/web/data') && process.env.UNWRITABLE) process.exit(1);
+else if (command.includes('pg_dump')) process.stdout.write('backup');
 else if (command.includes('pg_restore') && process.env.BACKUP_FAILURE) process.exit(1);
 else if (command.startsWith('container inspect')) process.exit(1);
 else if (command.includes(' up ')) {
@@ -103,6 +114,32 @@ function deploy(extra: Record<string, string> = {}, expanded = '1000') {
 }
 
 describe('immutable image deployment', () => {
+  it('keeps the writer running if the new image cannot write the active database', () => {
+    const result = deploy({ ADOPT: '1', UNWRITABLE: '1' });
+    expect(result.status).toBe(1);
+    expect(result.operations).not.toContain('"stop"');
+    expect(result.operations).not.toContain('"push"');
+  });
+
+  it('refuses a replacement without init before touching the web container', () => {
+    const result = deploy({ NO_INIT: '1' });
+    expect(result.stderr).toContain('requires Docker init');
+    expect(result.operations).not.toContain('"stop"');
+  });
+
+  it('adopts the reviewed standalone container only on the first rollout', () => {
+    const result = deploy({ ADOPT: '1' });
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.operations).toContain(`"rename","${standalone}","pricetoken-pre-compose-init"`);
+    expect(result.operations).toContain('"compose","-p","pricetoken-runtime"');
+  });
+
+  it.each(['RENAME_FAIL', 'SEED_FAILURE'])('restores the standalone container on %s', (failure) => {
+    const result = deploy({ ADOPT: '1', [failure]: '1' });
+    expect(result.status).toBe(1);
+    expect(result.operations).toContain(`"start","${standalone}"`);
+    expect(result.operations).not.toContain('"down"');
+  });
   it('rejects unknown image size before contacting Docker', () => {
     const result = deploy({}, '0');
     expect(result.status).not.toBe(0);
