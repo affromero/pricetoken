@@ -619,3 +619,63 @@ models:
       - webp
     status: active
     launchDate: "2024-04-01"
+  - modelId: modelpop-gpt-image-2.6-flare
+    provider: modelpop
+    displayName: ModelPop GPT Image 2.6 Flare (1K/2K)
+    pricePerImage: 0.009
+    pricePerMegapixel: null
+    defaultResolution: 1024x1024
+    qualityTier: standard
+    maxResolution: 4096x4096
+    supportedFormats:
+      - png
+      - jpeg
+      - webp
+    status: active
+    launchDate: "2026-12-01"
+    pricingUrl: https://modelpop.dev/pricing/gpt-image-2.6-flare
+  - modelId: modelpop-gpt-image-2.6-sunburst
+    provider: modelpop
+    displayName: ModelPop GPT Image 2.6 Sunburst (1K/2K)
+    pricePerImage: 0.012
+    pricePerMegapixel: null
+    defaultResolution: 1024x1024
+    qualityTier: hd
+    maxResolution: 4096x4096
+    supportedFormats:
+      - png
+      - jpeg
+      - webp
+    status: active
+    launchDate: "2026-12-01"
+    pricingUrl: https://modelpop.dev/pricing/gpt-image-2.6-sunburst
+  - modelId: modelpop-nano-banana-2.1
+    provider: modelpop
+    displayName: ModelPop Nano Banana 2.1 (1K/2K)
+    pricePerImage: 0.018
+    pricePerMegapixel: null
+    defaultResolution: 1024x1024
+    qualityTier: standard
+    maxResolution: 4096x4096
+    supportedFormats:
+      - png
+      - jpeg
+      - webp
+    status: active
+    launchDate: "2026-12-01"
+    pricingUrl: https://modelpop.dev/pricing/nano-banana-2.1
+  - modelId: modelpop-nano-banana-pro
+    provider: modelpop
+    displayName: ModelPop Nano Banana Pro (1K)
+    pricePerImage: 0.024
+    pricePerMegapixel: null
+    defaultResolution: 1024x1024
+    qualityTier: hd
+    maxResolution: 4096x4096
+    supportedFormats:
+      - png
+      - jpeg
+      - webp
+    status: active
+    launchDate: "2026-12-01"
+    pricingUrl: https://modelpop.dev/pricing/nano-banana-pro

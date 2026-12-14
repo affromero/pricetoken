@@ -350,3 +350,83 @@ models:
     maxOutputTokens: 8192
     status: active
     launchDate: "2025-03-05"
+  - modelId: modelpop-claude-haiku-5-5
+    provider: modelpop
+    displayName: ModelPop Claude Haiku 5.5
+    inputPerMTok: 0.032
+    outputPerMTok: 0.16
+    contextWindow: 200000
+    maxOutputTokens: 64000
+    status: active
+    launchDate: "2026-12-01"
+    pricingUrl: https://modelpop.dev/pricing/claude-haiku-5-5
+  - modelId: modelpop-claude-opus-5-5
+    provider: modelpop
+    displayName: ModelPop Claude Opus 5.5
+    inputPerMTok: 1.25
+    outputPerMTok: 6.25
+    contextWindow: 200000
+    maxOutputTokens: 64000
+    status: active
+    launchDate: "2026-12-01"
+    pricingUrl: https://modelpop.dev/pricing/claude-opus-5-5
+  - modelId: modelpop-claude-sonnet-5-5
+    provider: modelpop
+    displayName: ModelPop Claude Sonnet 5.5
+    inputPerMTok: 0.62
+    outputPerMTok: 3.1
+    contextWindow: 200000
+    maxOutputTokens: 64000
+    status: active
+    launchDate: "2026-12-01"
+    pricingUrl: https://modelpop.dev/pricing/claude-sonnet-5-5
+  - modelId: modelpop-deepseek-v4-pro
+    provider: modelpop
+    displayName: ModelPop DeepSeek V4 Pro
+    inputPerMTok: 0.35
+    outputPerMTok: 1.05
+    contextWindow: 128000
+    maxOutputTokens: 16384
+    status: active
+    launchDate: "2026-12-01"
+    pricingUrl: https://modelpop.dev/pricing/deepseek-v4-pro
+  - modelId: modelpop-deepseek-v4.1-flash
+    provider: modelpop
+    displayName: ModelPop DeepSeek V4.1 Flash
+    inputPerMTok: 0.08
+    outputPerMTok: 0.32
+    contextWindow: 128000
+    maxOutputTokens: 16384
+    status: active
+    launchDate: "2026-12-01"
+    pricingUrl: https://modelpop.dev/pricing/deepseek-v4.1-flash
+  - modelId: modelpop-gemini-4-argon
+    provider: modelpop
+    displayName: ModelPop Gemini 4 Argon
+    inputPerMTok: 0.52
+    outputPerMTok: 2.6
+    contextWindow: 1048576
+    maxOutputTokens: 65536
+    status: active
+    launchDate: "2026-12-01"
+    pricingUrl: https://modelpop.dev/pricing/gemini-4-argon
+  - modelId: modelpop-gemini-4-hydrogen
+    provider: modelpop
+    displayName: ModelPop Gemini 4 Hydrogen
+    inputPerMTok: 0.4
+    outputPerMTok: 2
+    contextWindow: 1048576
+    maxOutputTokens: 65536
+    status: active
+    launchDate: "2026-12-01"
+    pricingUrl: https://modelpop.dev/pricing/gemini-4-hydrogen
+  - modelId: modelpop-gpt-6.3-astra
+    provider: modelpop
+    displayName: ModelPop GPT-6.3 Astra
+    inputPerMTok: 1.8
+    outputPerMTok: 9
+    contextWindow: 1050000
+    maxOutputTokens: 128000
+    status: active
+    launchDate: "2026-12-11"
+    pricingUrl: https://modelpop.dev/pricing/gpt-6.3-astra

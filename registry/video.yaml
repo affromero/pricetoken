@@ -729,3 +729,102 @@ models:
     qualityMode: standard
     status: preview
     launchDate: "2025-12-01"
+  - modelId: modelpop-grok-imagine-video-1.5-480p
+    provider: modelpop
+    displayName: ModelPop Grok Imagine Video 1.5 480p
+    costPerMinute: 1.74
+    inputType: text,image
+    resolution: 480p
+    maxDuration: 15
+    qualityMode: standard
+    status: active
+    launchDate: "2026-12-01"
+    pricingUrl: https://modelpop.dev/pricing/grok-imagine-video-1.5
+  - modelId: modelpop-grok-imagine-video-1.5-720p
+    provider: modelpop
+    displayName: ModelPop Grok Imagine Video 1.5 720p
+    costPerMinute: 2.94
+    inputType: text,image
+    resolution: 720p
+    maxDuration: 15
+    qualityMode: standard
+    status: active
+    launchDate: "2026-12-01"
+    pricingUrl: https://modelpop.dev/pricing/grok-imagine-video-1.5
+  - modelId: modelpop-minimax-h3-768p
+    provider: modelpop
+    displayName: ModelPop MiniMax H3 768P
+    costPerMinute: 2.22
+    inputType: text,image
+    resolution: 768p
+    maxDuration: 15
+    qualityMode: standard
+    status: active
+    launchDate: "2026-12-01"
+    pricingUrl: https://modelpop.dev/pricing/MiniMax-H3
+  - modelId: modelpop-minimax-h3-1080p
+    provider: modelpop
+    displayName: ModelPop MiniMax H3 1080P
+    costPerMinute: 2.94
+    inputType: text,image
+    resolution: 1080p
+    maxDuration: 15
+    qualityMode: standard
+    status: active
+    launchDate: "2026-12-01"
+    pricingUrl: https://modelpop.dev/pricing/MiniMax-H3
+  - modelId: modelpop-minimax-h3-2k
+    provider: modelpop
+    displayName: ModelPop MiniMax H3 2K
+    costPerMinute: 3.66
+    inputType: text,image
+    resolution: 2k
+    maxDuration: 15
+    qualityMode: hd
+    status: active
+    launchDate: "2026-12-01"
+    pricingUrl: https://modelpop.dev/pricing/MiniMax-H3
+  - modelId: modelpop-seedance-2.5-720p
+    provider: modelpop
+    displayName: ModelPop Seedance 2.5 720p
+    costPerMinute: 10.89
+    inputType: text,image
+    resolution: 720p
+    maxDuration: 30
+    qualityMode: standard
+    status: active
+    launchDate: "2026-12-01"
+    pricingUrl: https://modelpop.dev/pricing/seedance-2.5
+  - modelId: modelpop-seedance-2.5-cn-720p
+    provider: modelpop
+    displayName: ModelPop Seedance 2.5 Native (-cn) 720p
+    costPerMinute: 9.33
+    inputType: text,image
+    resolution: 720p
+    maxDuration: 30
+    qualityMode: standard
+    status: active
+    launchDate: "2026-12-01"
+    pricingUrl: https://modelpop.dev/pricing/seedance-2.5-cn
+  - modelId: modelpop-seedance-2.5-flash-720p
+    provider: modelpop
+    displayName: ModelPop Seedance 2.5 Flash 720p
+    costPerMinute: 7.13
+    inputType: text,image
+    resolution: 720p
+    maxDuration: 30
+    qualityMode: fast
+    status: active
+    launchDate: "2026-12-01"
+    pricingUrl: https://modelpop.dev/pricing/seedance-2.5-flash
+  - modelId: modelpop-wan3.0-video-720p
+    provider: modelpop
+    displayName: ModelPop Wan 3.0 Video 720P
+    costPerMinute: 3.48
+    inputType: text,image
+    resolution: 720p
+    maxDuration: 30
+    qualityMode: standard
+    status: active
+    launchDate: "2026-12-01"
+    pricingUrl: https://modelpop.dev/pricing/wan3.0-video
