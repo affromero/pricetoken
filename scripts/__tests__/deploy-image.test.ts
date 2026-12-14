@@ -55,8 +55,21 @@ else if (command.startsWith('image inspect')) {
   process.stdout.write(JSON.stringify({services:{web:{init:!process.env.NO_INIT,environment:{PORT:process.env.SETTINGS_CHANGE ? '3002' : '3001'},ports:process.env.PORT_CHANGE ? [{target:3001,published:'3002',host_ip:'127.0.0.1'}] : []}}}));
 } else if (command.includes('schema.prisma') && !command.includes('db push')) {
   process.stdout.write(command.startsWith('run ') && process.env.SCHEMA_CHANGE ? 'new schema' : 'same schema');
-} else if (command.includes('test -w /app/apps/web/data') && process.env.UNWRITABLE) process.exit(1);
-else if (command.includes('pg_dump')) process.stdout.write('backup');
+} else if (command.includes('test -w /app/apps/web/data')) {
+  const root = process.env.OPERATIONS + '.root';
+  for (const dir of ['/app/data', '/app/apps/web/data']) {
+    fs.mkdirSync(root + dir, {recursive:true});
+    fs.writeFileSync(root + dir + '/analytics.db', 'fixture');
+  }
+  fs.writeFileSync(root + '/mountinfo', [
+    '123 45 0:9 / /app/data ' + (process.env.LEGACY_RW ? 'rw' : 'ro') + ',relatime - ext4 disk rw',
+    '124 45 0:9 / /app/apps/web/data ' + (process.env.UNWRITABLE ? 'ro' : 'rw') + ',relatime - ext4 disk rw',
+  ].join('\\n'));
+  const probe = args.at(-1).replaceAll('/proc/self/mountinfo',root+'/mountinfo')
+    .replaceAll('test -s /app/', 'test -s '+root+'/app/')
+    .replaceAll('test -w /app/', 'test -w '+root+'/app/');
+  process.exit(require('node:child_process').spawnSync('/bin/sh',['-ec',probe]).status);
+} else if (command.includes('pg_dump')) process.stdout.write('backup');
 else if (command.includes('pg_restore') && process.env.BACKUP_FAILURE) process.exit(1);
 else if (command.startsWith('container inspect')) process.exit(1);
 else if (command.includes(' up ')) {
@@ -114,6 +127,13 @@ function deploy(extra: Record<string, string> = {}, expanded = '1000') {
 }
 
 describe('immutable image deployment', () => {
+  it('rejects a writable legacy mount before changing production', () => {
+    const result = deploy({ LEGACY_RW: '1' });
+    expect(result.status).toBe(1);
+    expect(result.operations).not.toContain('"push"');
+    expect(result.operations).not.toContain('"up"');
+  });
+
   it('keeps the writer running if the new image cannot write the active database', () => {
     const result = deploy({ ADOPT: '1', UNWRITABLE: '1' });
     expect(result.status).toBe(1);
