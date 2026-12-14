@@ -161,7 +161,9 @@ trap 'exit 143' TERM
 
 "${compose[@]}" run --rm --name "$migration" --no-deps --pull never web sh -ec '
   test -s /app/data/analytics.db
-  test ! -w /app/data/analytics.db
+  # BusyBox test -w can report owner permissions on a read-only mount.
+  grep -Eq "^[0-9]+ [0-9]+ [^ ]+ [^ ]+ /app/data ro(,| )" /proc/self/mountinfo
+  grep -Eq "^[0-9]+ [0-9]+ [^ ]+ [^ ]+ /app/apps/web/data rw(,| )" /proc/self/mountinfo
   test -w /app/apps/web/data
   test -s /app/apps/web/data/analytics.db
   test -w /app/apps/web/data/analytics.db
