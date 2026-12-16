@@ -62,7 +62,11 @@ export async function fetchPricingPageWithBrowser(
     }
 
     if (options?.waitForUsdPrice) {
-      await page.waitForFunction(() => /\$\d/.test(document.body.innerText), { timeout: 15_000 });
+      // Replicate can render a free offer before the paid model rate.
+      await page.waitForFunction(
+        () => /\$\s*0*(?:[1-9]|\.\d*[1-9])/.test(document.body.innerText),
+        { timeout: 15_000 }
+      );
     }
 
     await new Promise((r) => setTimeout(r, waitMs));

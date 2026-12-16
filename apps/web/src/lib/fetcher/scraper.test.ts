@@ -76,6 +76,28 @@ describe('fetchPricingPageWithBrowser', () => {
     })).rejects.toThrow('No visible price');
   });
 
+  it('ignores free offers until a paid model price appears', async () => {
+    const puppeteer = await import('puppeteer-core');
+    const page = await (await puppeteer.launch()).newPage();
+    vi.mocked(page.waitForFunction).mockClear();
+    await fetchPricingPageWithBrowser('https://example.com', {
+      ...noWait, waitForUsdPrice: true,
+    });
+    const ready = vi.mocked(page.waitForFunction).mock.lastCall?.[0];
+    if (typeof ready !== 'function') throw new Error('Expected a browser predicate');
+    const body = { innerText: 'Start for $0 or $0.00' };
+    vi.stubGlobal('document', { body });
+    try {
+      expect(ready()).toBe(false);
+      body.innerText += ' Fabric $0.002 per second';
+      expect(ready()).toBe(true);
+      body.innerText = 'Model $12';
+      expect(ready()).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('sets viewport to 1280x800', async () => {
     await fetchPricingPageWithBrowser('https://example.com/pricing', noWait);
 
