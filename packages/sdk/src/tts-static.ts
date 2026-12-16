@@ -1065,7 +1065,7 @@ export const STATIC_TTS_PRICING: TtsModelPricing[] = [
     maxCharacters: null,
     supportedLanguages: null,
     source: 'seed',
-    status: 'active',
+    status: 'deprecated',
     confidence: 'high',
     confidenceScore: 99,
     confidenceLevel: 'high',
