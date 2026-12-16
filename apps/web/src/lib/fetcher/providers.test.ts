@@ -129,5 +129,6 @@ describe('VIDEO_PROVIDERS', () => {
 
   it('uses the pay-go pricing URL for MiniMax', () => {
     expect(VIDEO_PROVIDERS.minimax!.url).toBe('https://platform.minimax.io/docs/guides/pricing-paygo');
+    expect(VIDEO_PROVIDERS.minimax!.browserOptions?.waitForUsdPrice).toBe(true);
   });
 });

@@ -55,7 +55,7 @@ export const VIDEO_PROVIDERS: Record<string, ProviderConfig> = {
     url: 'https://platform.minimax.io/docs/guides/pricing-paygo',
     displayName: 'MiniMax (Hailuo)',
     requiresBrowser: true,
-    browserOptions: { waitMs: 8000, scrollToBottom: true },
+    browserOptions: { waitMs: 8000, scrollToBottom: true, waitForUsdPrice: true },
   },
   seedance: {
     url: 'https://www.byteplus.com/en/product/seedance',
