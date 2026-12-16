@@ -25,6 +25,15 @@ vi.mock('puppeteer-core', async () => {
 });
 
 describe('stripHtml', () => {
+  it('keeps ModelArk headings and prices together beyond the generic text limit', () => {
+    const html = 'x'.repeat(31000) + '<h2>Video generation models</h2>Pricing Seedance $7 per million tokens ' +
+      '<h2>Image generation models\u200b</h2>Pricing Input image Output image Seedream Free $0.04';
+    expect(stripHtml(html, 'video')).toBe('Video generation models Pricing Seedance $7 per million tokens');
+    expect(stripHtml(html, 'image')).toBe('Image generation models Pricing Input image Output image Seedream Free $0.04');
+    expect(() => stripHtml('Image generation models Pricing Seedream', 'image')).toThrow('Missing ModelArk image rates');
+    expect(() => stripHtml('Seedance $5', 'video')).toThrow('Missing ModelArk video pricing section');
+  });
+
   it('removes script and style tags with content', () => {
     const html = '<p>hello</p><script>alert(1)</script><style>.x{}</style><p>world</p>';
     expect(stripHtml(html)).toBe('hello world');

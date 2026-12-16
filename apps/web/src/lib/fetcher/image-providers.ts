@@ -1,4 +1,4 @@
-import type { BrowserFetchOptions } from './providers';
+import { MODELARK_PRICING, type BrowserFetchOptions } from './providers';
 
 export interface ImageProviderConfig {
   url: string;
@@ -31,10 +31,10 @@ export const IMAGE_PRICING_PROVIDERS: Record<string, ImageProviderConfig> = {
     displayName: 'Recraft',
   },
   bytedance: {
-    url: 'https://www.byteplus.com/en/product/seedream',
+    url: MODELARK_PRICING,
     displayName: 'Bytedance',
     requiresBrowser: true,
-    fallbackUrls: ['https://www.volcengine.com/product/doubao'],
+    browserOptions: { waitForUsdPrice: true, modelArkSection: 'image' },
   },
   fal: {
     url: 'https://fal.ai/models?category=image-generation',
