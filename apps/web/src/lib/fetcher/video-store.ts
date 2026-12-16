@@ -6,6 +6,12 @@ import type { ExtractedVideoModel } from './video-extractor';
 import { carrySource, findOriginalSnapshot, type RegistryValidationResult } from './store';
 import { computeConfidenceScore, confidenceLevelFromScore, computeFreshness } from '@/lib/confidence';
 
+// The direct Gemini API preview closed on 2026-10-22. Reseller IDs remain independent.
+const retiredModels = new Set(
+  STATIC_VIDEO_PRICING.filter((m) => m.provider === 'veo' && m.status === 'deprecated')
+    .map((m) => m.modelId)
+);
+
 export async function saveVideoSnapshots(
   provider: string,
   models: ExtractedVideoModel[],
@@ -107,7 +113,7 @@ export async function getLatestVideoPricing(provider?: string): Promise<VideoMod
       maxDuration: s.maxDuration,
       qualityMode: s.qualityMode,
       source: s.source as VideoModelPricing['source'],
-      status: (s.status as VideoModelPricing['status']) ?? null,
+      status: retiredModels.has(s.modelId) ? 'deprecated' as const : (s.status as VideoModelPricing['status']) ?? null,
       confidence: level,
       confidenceScore: score,
       confidenceLevel: level,
@@ -238,7 +244,8 @@ export async function carryForwardMissingVideo(): Promise<number> {
   });
   const todayIds = new Set(todayModels.map((m) => m.modelId));
 
-  const missing = allModels.map((m) => m.modelId).filter((id) => !todayIds.has(id));
+  const missing = allModels.map((m) => m.modelId)
+    .filter((id) => !todayIds.has(id) && !retiredModels.has(id));
   if (missing.length === 0) return 0;
 
   const data: Array<{

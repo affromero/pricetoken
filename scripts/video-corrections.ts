@@ -127,9 +127,9 @@ export const VIDEO_CORRECTIONS: VideoCorrection[] = [
     resolution: '1080p',
     maxDuration: 8,
     qualityMode: 'standard',
-    status: 'active',
+    status: 'deprecated',
     launchDate: '2025-12-01',
-    reason: 'inputType curation',
+    reason: 'Gemini API preview shut down on 2026-10-22',
   },
   {
     modelId: 'veo-3.1-4k',
@@ -140,9 +140,9 @@ export const VIDEO_CORRECTIONS: VideoCorrection[] = [
     resolution: '4k',
     maxDuration: 8,
     qualityMode: 'standard',
-    status: 'active',
+    status: 'deprecated',
     launchDate: '2025-12-01',
-    reason: 'inputType curation',
+    reason: 'Gemini API preview shut down on 2026-10-22',
   },
 
   // =========================================================================

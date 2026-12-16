@@ -30,6 +30,7 @@ export async function getVideoProviderSummaries(): Promise<VideoProviderSummary[
   >();
 
   for (const model of all) {
+    if (model.status === 'deprecated') continue;
     if (!providerMap.has(model.provider)) {
       const config = VIDEO_PROVIDERS[model.provider];
       const displayName = config?.displayName ?? model.provider;
@@ -53,7 +54,7 @@ export async function compareVideoModels(modelIds: string[]): Promise<VideoModel
 }
 
 export async function getCheapestVideoModel(provider?: string, dateRange?: DateRange): Promise<VideoModelPricing | null> {
-  let all = await getLatestVideoPricing(provider);
+  let all = (await getLatestVideoPricing(provider)).filter((m) => m.status !== 'deprecated');
   if (dateRange?.after) all = all.filter((m) => m.launchDate && m.launchDate >= dateRange.after!);
   if (dateRange?.before) all = all.filter((m) => m.launchDate && m.launchDate <= dateRange.before!);
   if (all.length === 0) return null;

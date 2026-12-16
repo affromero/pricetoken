@@ -120,6 +120,18 @@ describe('getVideoModelPricing', () => {
   });
 });
 
+it('keeps discontinued prices searchable without recommending the retired provider', async () => {
+  const model: VideoModelPricing = {
+    ...mockVideoPricing[0]!, provider: 'veo', modelId: 'veo-3.1-4k', status: 'deprecated',
+  };
+  const { getLatestVideoPricing } = await import('./fetcher/video-store');
+  vi.mocked(getLatestVideoPricing).mockResolvedValueOnce([model])
+    .mockResolvedValueOnce([model]).mockResolvedValueOnce([model]);
+  expect(await getVideoModelPricing(model.modelId)).toEqual(model);
+  expect(await getVideoProviderSummaries()).toEqual([]);
+  expect(await getCheapestVideoModel('veo')).toBeNull();
+});
+
 describe('getVideoProviderSummaries', () => {
   it('returns one summary per provider with display names', async () => {
     const result = await getVideoProviderSummaries();

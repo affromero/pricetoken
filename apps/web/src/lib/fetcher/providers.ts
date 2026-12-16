@@ -32,7 +32,6 @@ export const VIDEO_PROVIDERS: Record<string, ProviderConfig> = {
     browserOptions: { waitMs: 8000, scrollToBottom: true },
   },
   sora: { url: 'https://developers.openai.com/api/docs/pricing', displayName: 'Sora (OpenAI)' },
-  veo: { url: 'https://ai.google.dev/gemini-api/docs/pricing', displayName: 'Google Veo' },
   pika: {
     url: 'https://pika.art/pricing',
     displayName: 'Pika',
