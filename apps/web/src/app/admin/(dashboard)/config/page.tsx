@@ -23,6 +23,7 @@ export default function AdminConfigPage() {
     models: { id: string; name: string }[];
   }>>({});
   const [config, setConfig] = useState<ConfigData | null>(null);
+  const [saved, setSaved] = useState<ConfigData | null>(null);
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const [newAgentProvider, setNewAgentProvider] = useState('');
@@ -37,6 +38,7 @@ export default function AdminConfigPage() {
       const json = await res.json();
       setProviders(json.providers);
       setConfig(json.data);
+      setSaved(json.data);
     } catch {
       setStatus({ type: 'error', message: 'Could not load model settings. Reload to retry.' });
     }
@@ -46,8 +48,20 @@ export default function AdminConfigPage() {
     loadConfig();
   }, [loadConfig]);
 
+  const changes: Partial<ConfigData> = {};
+  if (config && saved) {
+    if (config.enabled !== saved.enabled) changes.enabled = config.enabled;
+    if (config.maxTextLength !== saved.maxTextLength) changes.maxTextLength = config.maxTextLength;
+    if (config.extractionProvider !== saved.extractionProvider || config.extractionModel !== saved.extractionModel) {
+      changes.extractionProvider = config.extractionProvider;
+      changes.extractionModel = config.extractionModel;
+    }
+    if (config.verificationAgents !== saved.verificationAgents) changes.verificationAgents = config.verificationAgents;
+    if (config.arbitratorAgent !== saved.arbitratorAgent) changes.arbitratorAgent = config.arbitratorAgent;
+  }
+
   const handleSave = async () => {
-    if (!config) return;
+    if (!config || !Object.keys(changes).length) return;
     setSaving(true);
     setStatus(null);
 
@@ -55,9 +69,10 @@ export default function AdminConfigPage() {
       const res = await fetch('/api/admin/config', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(config),
+        body: JSON.stringify(changes),
       });
       if (res.ok) {
+        setSaved(config);
         setStatus({ type: 'success', message: 'Config saved' });
       } else {
         const json = await res.json();
@@ -256,7 +271,7 @@ export default function AdminConfigPage() {
           <span className={styles.toggleLabel}>Fetcher enabled</span>
         </div>
 
-        <button className={styles.button} onClick={handleSave} disabled={saving || !models.length}>
+        <button className={styles.button} onClick={handleSave} disabled={saving || !Object.keys(changes).length}>
           {saving ? 'Saving...' : 'Save'}
         </button>
 

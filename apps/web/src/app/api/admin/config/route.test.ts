@@ -21,6 +21,16 @@ function patch(body: unknown) {
 }
 
 describe('local model settings', () => {
+  it('allows disabling the fetcher while model discovery is offline', async () => {
+    const registry = await import('@/lib/fetcher/ai-registry');
+    const catalog = vi.spyOn(registry, 'getProviderCatalog').mockRejectedValue(new Error('offline'));
+    try {
+      expect(await (await patch({ enabled: false })).json()).toEqual({ data: { enabled: false } });
+    } finally {
+      catalog.mockRestore();
+    }
+  });
+
   it('accepts a matching provider and model', async () => {
     const pair = { extractionProvider: 'codex', extractionModel: 'luna' };
     expect(await (await patch(pair)).json()).toEqual({ data: pair });
