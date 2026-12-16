@@ -145,11 +145,11 @@ describe('PRICING_PROVIDERS', () => {
 });
 
 describe('VIDEO_PROVIDERS', () => {
-  it('exports configs for all 12 video providers', () => {
+  it('only fetches current video providers', () => {
     expect(Object.keys(VIDEO_PROVIDERS)).toEqual(
-      expect.arrayContaining(['runway', 'sora', 'veo', 'pika', 'kling', 'luma', 'minimax', 'seedance', 'fal', 'ltx', 'xai', 'replicate'])
+      expect.arrayContaining(['runway', 'sora', 'pika', 'kling', 'luma', 'minimax', 'seedance', 'fal', 'ltx', 'xai', 'replicate'])
     );
-    expect(Object.keys(VIDEO_PROVIDERS)).toHaveLength(12);
+    expect(VIDEO_PROVIDERS.veo).toBeUndefined();
   });
 
   it('all URLs are valid HTTPS URLs', () => {
@@ -171,9 +171,8 @@ describe('VIDEO_PROVIDERS', () => {
     }
   });
 
-  it('sora, veo, luma do not require browser scraping', () => {
+  it('sora and luma do not require browser scraping', () => {
     expect(VIDEO_PROVIDERS.sora!.requiresBrowser).toBeUndefined();
-    expect(VIDEO_PROVIDERS.veo!.requiresBrowser).toBeUndefined();
     expect(VIDEO_PROVIDERS.luma!.requiresBrowser).toBeUndefined();
   });
 
