@@ -1,4 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { localCatalog, localProvider } from './local-providers';
 
 export interface ExtractionUsage {
   inputTokens: number;
@@ -29,7 +30,7 @@ interface ProviderConfig {
   ) => Promise<ExtractionResult>;
 }
 
-export const EXTRACTION_PROVIDERS: Record<string, ProviderConfig> = {
+const standaloneProviders: Record<string, ProviderConfig> = {
   anthropic: {
     displayName: 'Anthropic',
     envKey: 'ANTHROPIC_API_KEY',
@@ -172,6 +173,25 @@ export const EXTRACTION_PROVIDERS: Record<string, ProviderConfig> = {
     },
   },
 };
+
+export const usesLocalBridge = Boolean(process.env.SIDEDOOR_CLI_BRIDGE_SOCKET);
+export const EXTRACTION_PROVIDERS: Record<string, ProviderConfig> = usesLocalBridge
+  ? {
+      'claude-code': localProvider('claude-code'),
+      codex: localProvider('codex'),
+      agy: localProvider('agy'),
+    }
+  : standaloneProviders;
+
+export async function getProviderCatalog(): Promise<Record<string, {
+  displayName: string;
+  models: { id: string; name: string }[];
+}>> {
+  if (usesLocalBridge) return localCatalog();
+  return Object.fromEntries(Object.entries(EXTRACTION_PROVIDERS).map(([key, provider]) => [
+    key, { displayName: provider.displayName, models: provider.models.map(({ id, name }) => ({ id, name })) },
+  ] as const));
+}
 
 export function getModelCosts(
   provider: string,

@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { EXTRACTION_PROVIDERS } from '@/lib/fetcher/ai-registry';
 import styles from './page.module.css';
 
 interface VerificationAgent {
@@ -19,6 +18,10 @@ interface ConfigData {
 }
 
 export default function AdminConfigPage() {
+  const [providers, setProviders] = useState<Record<string, {
+    displayName: string;
+    models: { id: string; name: string }[];
+  }>>({});
   const [config, setConfig] = useState<ConfigData | null>(null);
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
@@ -28,10 +31,14 @@ export default function AdminConfigPage() {
   const [arbModel, setArbModel] = useState('');
 
   const loadConfig = useCallback(async () => {
-    const res = await fetch('/api/admin/config');
-    if (res.ok) {
+    try {
+      const res = await fetch('/api/admin/config');
+      if (!res.ok) throw new Error('Config unavailable');
       const json = await res.json();
+      setProviders(json.providers);
       setConfig(json.data);
+    } catch {
+      setStatus({ type: 'error', message: 'Could not load model settings. Reload to retry.' });
     }
   }, []);
 
@@ -44,24 +51,28 @@ export default function AdminConfigPage() {
     setSaving(true);
     setStatus(null);
 
-    const res = await fetch('/api/admin/config', {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(config),
-    });
-
-    if (res.ok) {
-      setStatus({ type: 'success', message: 'Config saved' });
-    } else {
-      const json = await res.json();
-      setStatus({ type: 'error', message: json.error ?? 'Save failed' });
+    try {
+      const res = await fetch('/api/admin/config', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(config),
+      });
+      if (res.ok) {
+        setStatus({ type: 'success', message: 'Config saved' });
+      } else {
+        const json = await res.json();
+        setStatus({ type: 'error', message: json.error ?? 'Save failed' });
+      }
+    } catch {
+      setStatus({ type: 'error', message: 'Could not confirm the save. Reload to verify.' });
+    } finally {
+      setSaving(false);
     }
-    setSaving(false);
   };
 
-  if (!config) return null;
+  if (!config) return <p>{status?.message ?? 'Loading model settings…'}</p>;
 
-  const provider = EXTRACTION_PROVIDERS[config.extractionProvider];
+  const provider = providers[config.extractionProvider];
   const models = provider?.models ?? [];
 
   return (
@@ -75,12 +86,13 @@ export default function AdminConfigPage() {
             value={config.extractionProvider}
             onChange={(e) => {
               const newProvider = e.target.value;
-              const firstModel = EXTRACTION_PROVIDERS[newProvider]?.models[0]?.id ?? '';
+              const firstModel = providers[newProvider]?.models[0]?.id ?? '';
               setConfig({ ...config, extractionProvider: newProvider, extractionModel: firstModel });
             }}
           >
-            {Object.entries(EXTRACTION_PROVIDERS).map(([key, p]) => (
-              <option key={key} value={key}>
+            {!provider && <option disabled value={config.extractionProvider}>{config.extractionProvider} (unavailable)</option>}
+            {Object.entries(providers).map(([key, p]) => (
+              <option key={key} value={key} disabled={!p.models.length}>
                 {p.displayName}
               </option>
             ))}
@@ -94,6 +106,9 @@ export default function AdminConfigPage() {
             value={config.extractionModel}
             onChange={(e) => setConfig({ ...config, extractionModel: e.target.value })}
           >
+            {!models.some((item) => item.id === config.extractionModel) && (
+              <option value={config.extractionModel} disabled>{config.extractionModel} (unavailable)</option>
+            )}
             {models.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.name}
@@ -120,7 +135,7 @@ export default function AdminConfigPage() {
             {config.verificationAgents.map((agent, i) => (
               <div key={`${agent.provider}-${agent.model}`} className={styles.agentRow}>
                 <span className={styles.agentLabel}>
-                  {EXTRACTION_PROVIDERS[agent.provider]?.displayName ?? agent.provider} / {agent.model}
+                  {providers[agent.provider]?.displayName ?? agent.provider} / {agent.model}
                 </span>
                 <button
                   className={styles.removeButton}
@@ -140,12 +155,12 @@ export default function AdminConfigPage() {
               value={newAgentProvider}
               onChange={(e) => {
                 setNewAgentProvider(e.target.value);
-                setNewAgentModel(EXTRACTION_PROVIDERS[e.target.value]?.models[0]?.id ?? '');
+                setNewAgentModel(providers[e.target.value]?.models[0]?.id ?? '');
               }}
             >
               <option value="">Provider...</option>
-              {Object.entries(EXTRACTION_PROVIDERS).map(([key, p]) => (
-                <option key={key} value={key}>{p.displayName}</option>
+              {Object.entries(providers).map(([key, p]) => (
+                <option key={key} value={key} disabled={!p.models.length}>{p.displayName}</option>
               ))}
             </select>
             <select
@@ -155,7 +170,7 @@ export default function AdminConfigPage() {
               disabled={!newAgentProvider}
             >
               <option value="">Model...</option>
-              {(EXTRACTION_PROVIDERS[newAgentProvider]?.models ?? []).map((m) => (
+              {(providers[newAgentProvider]?.models ?? []).map((m) => (
                 <option key={m.id} value={m.id}>{m.name}</option>
               ))}
             </select>
@@ -182,7 +197,7 @@ export default function AdminConfigPage() {
           {config.arbitratorAgent ? (
             <div className={styles.agentRow}>
               <span className={styles.agentLabel}>
-                {EXTRACTION_PROVIDERS[config.arbitratorAgent.provider]?.displayName ?? config.arbitratorAgent.provider} / {config.arbitratorAgent.model}
+                {providers[config.arbitratorAgent.provider]?.displayName ?? config.arbitratorAgent.provider} / {config.arbitratorAgent.model}
               </span>
               <button
                 className={styles.removeButton}
@@ -198,12 +213,12 @@ export default function AdminConfigPage() {
                 value={arbProvider}
                 onChange={(e) => {
                   setArbProvider(e.target.value);
-                  setArbModel(EXTRACTION_PROVIDERS[e.target.value]?.models[0]?.id ?? '');
+                  setArbModel(providers[e.target.value]?.models[0]?.id ?? '');
                 }}
               >
                 <option value="">Provider...</option>
-                {Object.entries(EXTRACTION_PROVIDERS).map(([key, p]) => (
-                  <option key={key} value={key}>{p.displayName}</option>
+                {Object.entries(providers).map(([key, p]) => (
+                  <option key={key} value={key} disabled={!p.models.length}>{p.displayName}</option>
                 ))}
               </select>
               <select
@@ -213,7 +228,7 @@ export default function AdminConfigPage() {
                 disabled={!arbProvider}
               >
                 <option value="">Model...</option>
-                {(EXTRACTION_PROVIDERS[arbProvider]?.models ?? []).map((m) => (
+                {(providers[arbProvider]?.models ?? []).map((m) => (
                   <option key={m.id} value={m.id}>{m.name}</option>
                 ))}
               </select>
@@ -241,7 +256,7 @@ export default function AdminConfigPage() {
           <span className={styles.toggleLabel}>Fetcher enabled</span>
         </div>
 
-        <button className={styles.button} onClick={handleSave} disabled={saving}>
+        <button className={styles.button} onClick={handleSave} disabled={saving || !models.length}>
           {saving ? 'Saving...' : 'Save'}
         </button>
 

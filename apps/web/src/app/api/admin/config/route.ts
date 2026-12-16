@@ -1,12 +1,12 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getFetcherConfig, updateFetcherConfig } from '@/lib/fetcher-config';
-import { EXTRACTION_PROVIDERS } from '@/lib/fetcher/ai-registry';
+import { EXTRACTION_PROVIDERS, getProviderCatalog, usesLocalBridge } from '@/lib/fetcher/ai-registry';
 
 export async function GET() {
   try {
     const config = await getFetcherConfig();
-    return NextResponse.json({ data: config });
+    return NextResponse.json({ data: config, providers: await getProviderCatalog() });
   } catch (err) {
     console.error('GET /api/admin/config error:', err);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
@@ -21,7 +21,7 @@ export async function PATCH(request: NextRequest) {
     const update: Record<string, unknown> = {};
 
     if ('extractionProvider' in body) {
-      if (typeof body.extractionProvider !== 'string' || !(body.extractionProvider in EXTRACTION_PROVIDERS)) {
+      if (typeof body.extractionProvider !== 'string' || !Object.hasOwn(EXTRACTION_PROVIDERS, body.extractionProvider)) {
         return NextResponse.json(
           { error: `Invalid provider. Must be one of: ${Object.keys(EXTRACTION_PROVIDERS).join(', ')}` },
           { status: 400 }
@@ -67,7 +67,7 @@ export async function PATCH(request: NextRequest) {
             { status: 400 }
           );
         }
-        if (!(agent.provider in EXTRACTION_PROVIDERS)) {
+        if (!Object.hasOwn(EXTRACTION_PROVIDERS, agent.provider)) {
           return NextResponse.json(
             { error: `Invalid verification agent provider: ${agent.provider}` },
             { status: 400 }
@@ -85,7 +85,7 @@ export async function PATCH(request: NextRequest) {
         typeof body.arbitratorAgent.provider === 'string' &&
         typeof body.arbitratorAgent.model === 'string'
       ) {
-        if (!(body.arbitratorAgent.provider in EXTRACTION_PROVIDERS)) {
+        if (!Object.hasOwn(EXTRACTION_PROVIDERS, body.arbitratorAgent.provider)) {
           return NextResponse.json(
             { error: `Invalid arbitrator provider: ${body.arbitratorAgent.provider}` },
             { status: 400 }
@@ -104,6 +104,25 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: 'No valid fields to update' }, { status: 400 });
     }
 
+    if (usesLocalBridge && ['extractionProvider', 'extractionModel', 'verificationAgents', 'arbitratorAgent']
+      .some((key) => key in update)) {
+      const selected: { provider: string; model: string }[] = [];
+      if ('extractionProvider' in update || 'extractionModel' in update) {
+        const current = await getFetcherConfig();
+        selected.push({
+          provider: body.extractionProvider ?? current.extractionProvider,
+          model: body.extractionModel ?? current.extractionModel,
+        });
+      }
+      if (body.verificationAgents) selected.push(...body.verificationAgents);
+      if (body.arbitratorAgent) selected.push(body.arbitratorAgent);
+      const catalog = selected.length ? await getProviderCatalog() : undefined;
+      for (const { provider, model } of selected) {
+        if (!catalog || !Object.hasOwn(catalog, provider) || !catalog[provider]?.models.some((item) => item.id === model)) {
+          return NextResponse.json({ error: 'Select an available local model for each role.' }, { status: 400 });
+        }
+      }
+    }
     const config = await updateFetcherConfig(update);
     return NextResponse.json({ data: config });
   } catch (err) {
