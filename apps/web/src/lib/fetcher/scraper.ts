@@ -55,7 +55,7 @@ export async function fetchPricingPageWithBrowser(
   const scrape = async (onCrash: (error: Error) => void) => {
     const page = await browser.newPage();
     page.once('error', onCrash);
-    if (options?.klingBalance) {
+    if (options?.klingBalance || new URL(url).hostname === 'replicate.com') {
       await page.setRequestInterception(true);
       page.on('request', request => {
         const skip = ['image', 'media', 'font'].includes(request.resourceType());

@@ -4,6 +4,14 @@ import { AVATAR_PROVIDERS } from './avatar-providers';
 import { IMAGE_PRICING_PROVIDERS } from './image-providers';
 import { STT_PROVIDERS } from './stt-providers';
 import { TTS_PROVIDERS } from './tts-providers';
+import { MUSIC_PROVIDERS } from './music-providers';
+
+it('reads ElevenLabs music rates directly from API pricing', () => {
+  expect(MUSIC_PROVIDERS.elevenlabs).toMatchObject({
+    url: 'https://elevenlabs.io/pricing/api',
+    requiresBrowser: false,
+  });
+});
 
 it('uses the Kling API balance tables without consumer pricing sources', () => {
   const source = VIDEO_PROVIDERS.kling!;

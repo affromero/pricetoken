@@ -1,5 +1,6 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import * as fs from 'node:fs';
+import { EventEmitter } from 'node:events';
 import { fetchPricingPage, fetchPricingPageWithBrowser, stripHtml } from './scraper';
 
 vi.mock('node:fs', () => ({ readFileSync: vi.fn() }));
@@ -59,6 +60,25 @@ describe('fetchPricingPage', () => {
 
 describe('fetchPricingPageWithBrowser', () => {
   const noWait = { waitMs: 0 };
+  it('blocks Replicate media while allowing pricing scripts and data', async () => {
+    const puppeteer = await import('puppeteer-core');
+    const page = await (await puppeteer.launch()).newPage();
+    const allowed: string[] = [];
+    const blocked: string[] = [];
+    vi.mocked(page.goto).mockImplementationOnce(async () => {
+      for (const type of ['image', 'media', 'font', 'script', 'xhr', 'fetch']) {
+        EventEmitter.prototype.emit.call(page, 'request', {
+          resourceType: () => type,
+          abort: async () => blocked.push(type),
+          continue: async () => allowed.push(type),
+        });
+      }
+      return null;
+    });
+    await fetchPricingPageWithBrowser('https://replicate.com/veed/fabric-1.0', noWait);
+    expect(blocked).toEqual(['image', 'media', 'font']);
+    expect(allowed).toEqual(['script', 'xhr', 'fetch']);
+  });
   it.each(['Kling $500', 'Kling $0.1/s 3 Units/s', 'Other $0.1/s'])(
     'rejects incomplete Kling balance tables containing %s', async rows => {
       const puppeteer = await import('puppeteer-core');
