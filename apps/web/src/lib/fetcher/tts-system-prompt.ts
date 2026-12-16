@@ -41,7 +41,7 @@ IMPORTANT — use these exact modelId values when extracting:
   Note: Deepgram may list separate pricing for Growth vs Pay-as-you-go plans. Create separate entries for each.
 - FAL: fal-dia-tts, fal-kokoro, fal-f5-tts, fal-orpheus-tts, fal-chatterboxhd, fal-xai-tts, fal-tada-1b, fal-tada-3b
 - Cartesia: cartesia-sonic-3, cartesia-sonic-turbo
-- Mistral: mistral-voxtral
+- Mistral: Voxtral Mini TTS 3 (voxtral-mini-tts-3-0) → mistral-voxtral-mini-tts-3. Use Input USD per /M Chars as written. Treat aliases as one model. Exclude the deprecated 2603 model.
 - Replicate (Inworld): replicate-inworld-tts-1.5-max, replicate-inworld-tts-1.5-mini
 
 Map display names to these IDs. For example: "TTS-1" → "openai-tts-standard", "WaveNet" → "google-cloud-tts-wavenet", "Multilingual v2" → "elevenlabs-multilingual-v2", "Aura" → "deepgram-aura-1".
