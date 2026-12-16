@@ -2,6 +2,23 @@ import { describe, it, expect } from 'vitest';
 import { PRICING_PROVIDERS, VIDEO_PROVIDERS } from './providers';
 import { AVATAR_PROVIDERS } from './avatar-providers';
 import { IMAGE_PRICING_PROVIDERS } from './image-providers';
+import { STT_PROVIDERS } from './stt-providers';
+import { TTS_PROVIDERS } from './tts-providers';
+
+it('reads speech API rates directly without mixing in subscription plans', () => {
+  for (const catalog of [STT_PROVIDERS, TTS_PROVIDERS]) {
+    expect(catalog.deepgram!.url).toBe('https://deepgram.com/pricing');
+    expect(catalog.elevenlabs!.url).toBe('https://elevenlabs.io/pricing/api');
+  }
+  expect(STT_PROVIDERS.assemblyai!.url).toBe('https://www.assemblyai.com/pricing');
+  for (const source of [
+    STT_PROVIDERS.assemblyai!, STT_PROVIDERS.deepgram!, STT_PROVIDERS.elevenlabs!,
+    TTS_PROVIDERS.deepgram!, TTS_PROVIDERS.elevenlabs!,
+  ]) {
+    expect(source.requiresBrowser).toBe(false);
+    expect(source.fallbackUrls).toBeUndefined();
+  }
+});
 
 it('reads separate rendered BytePlus rates for images and video', () => {
   const image = IMAGE_PRICING_PROVIDERS.bytedance!;
