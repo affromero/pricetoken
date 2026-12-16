@@ -1,6 +1,8 @@
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
+import * as fs from 'node:fs';
 import { fetchPricingPage, fetchPricingPageWithBrowser, stripHtml } from './scraper';
 
+vi.mock('node:fs', () => ({ readFileSync: vi.fn() }));
 vi.mock('puppeteer-core', () => {
   const mockPage = {
     setUserAgent: vi.fn(),
@@ -46,6 +48,31 @@ describe('fetchPricingPage', () => {
 
 describe('fetchPricingPageWithBrowser', () => {
   const noWait = { waitMs: 0 };
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.clearAllMocks();
+    vi.useRealTimers();
+  });
+
+  it('closes a pending browser when active container memory reaches the limit', async () => {
+    vi.stubEnv('PRICETOKEN_BROWSER_MEMORY_GUARD', '1');
+    vi.useFakeTimers();
+    let current = 850;
+    vi.mocked(fs.readFileSync).mockImplementation((file) => {
+      if (String(file).endsWith('.stat')) return 'inactive_file 100';
+      return String(file).endsWith('.max') ? '1000' : String(current);
+    });
+    const puppeteer = await import('puppeteer-core');
+    const browser = await puppeteer.launch({});
+    const pending = fetchPricingPageWithBrowser('https://example.com', { waitMs: 5000 });
+    const failed = expect(pending).rejects.toThrow('container memory threshold');
+    await vi.advanceTimersByTimeAsync(100);
+    current = 900;
+    await vi.advanceTimersByTimeAsync(150);
+    await failed;
+    expect(browser.close).toHaveBeenCalled();
+    await vi.runAllTimersAsync();
+  });
 
   it('launches browser, navigates, and returns stripped HTML', async () => {
     const result = await fetchPricingPageWithBrowser('https://example.com/pricing', noWait);

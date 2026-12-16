@@ -1,7 +1,22 @@
 import type { BrowserFetchOptions } from './providers';
+import { readFileSync } from 'node:fs';
 
 const MAX_TEXT_LENGTH = 30_000;
 const DEFAULT_BROWSER_WAIT_MS = 5_000;
+
+export function checkBrowserMemory(): void {
+  const read = (file: string) => readFileSync('/sys/fs/cgroup/memory.' + file, 'utf8').trim();
+  const limit = Number(read('max'));
+  const current = Number(read('current'));
+  const inactive = Number(read('stat').match(/^inactive_file (\d+)$/m)?.[1]);
+  if (!Number.isSafeInteger(limit) || limit <= 0 || !Number.isSafeInteger(current) ||
+      current < 0 || !Number.isSafeInteger(inactive) || inactive < 0 || inactive > current) {
+    throw new Error('Invalid browser memory accounting');
+  }
+  if (current - inactive >= limit * 0.8) {
+    throw new Error('Browser stopped at the container memory threshold');
+  }
+}
 
 export async function fetchPricingPage(url: string): Promise<string> {
   const res = await fetch(url, {
@@ -28,13 +43,16 @@ export async function fetchPricingPageWithBrowser(
   const scrollToBottom = options?.scrollToBottom ?? false;
   const waitForSelector = options?.waitForSelector;
 
+  const guard = process.env.PRICETOKEN_BROWSER_MEMORY_GUARD === '1';
+  if (guard) checkBrowserMemory();
   const puppeteer = await import('puppeteer-core');
   const browser = await puppeteer.launch({
     headless: true,
     executablePath: process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
     args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'],
   });
-  try {
+  let timer: ReturnType<typeof setInterval> | undefined;
+  const scrape = async () => {
     const page = await browser.newPage();
     await page.setViewport({ width: 1280, height: 800 });
     await page.setUserAgent(
@@ -72,7 +90,22 @@ export async function fetchPricingPageWithBrowser(
     await new Promise((r) => setTimeout(r, waitMs));
     const html = await page.content();
     return stripHtml(html);
+  };
+  try {
+    if (!guard) return await scrape();
+    checkBrowserMemory();
+    const pressure = new Promise<never>((_, reject) => {
+      timer = setInterval(() => {
+        try {
+          checkBrowserMemory();
+        } catch (error) {
+          reject(error);
+        }
+      }, 150);
+    });
+    return await Promise.race([scrape(), pressure]);
   } finally {
+    clearInterval(timer);
     await browser.close();
   }
 }

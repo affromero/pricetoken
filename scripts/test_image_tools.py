@@ -35,7 +35,7 @@ class ImageToolsTests(unittest.TestCase):
             image = Path(directory) / 'image.tar'
             with tarfile.open(image, 'w') as archive:
                 tar_member(archive, 'manifest.json', json.dumps([{'Config': 'config.json', 'Layers': ['layer']}]).encode())
-                tar_member(archive, 'config.json', b'{"os":"linux","architecture":"amd64"}')
+                tar_member(archive, 'config.json', b'{"os":"linux","architecture":"arm64"}')
                 tar_member(archive, 'layer', gzip.compress(layer_data.getvalue()))
             self.assertEqual(measurement.archive_layers(image), (12288, 1))
             self.assertEqual(sorted(path.name for path in Path(directory).iterdir()), ['image.tar'])
@@ -45,8 +45,8 @@ class ImageToolsTests(unittest.TestCase):
             image = Path(directory) / 'image.tar'
             with tarfile.open(image, 'w') as archive:
                 tar_member(archive, 'manifest.json', b'[{"Config":"config.json","Layers":[]}]')
-                tar_member(archive, 'config.json', b'{"os":"linux","architecture":"arm64"}')
-            with self.assertRaisesRegex(ValueError, 'exactly one Linux amd64'):
+                tar_member(archive, 'config.json', b'{"os":"linux","architecture":"amd64"}')
+            with self.assertRaisesRegex(ValueError, 'exactly one Linux arm64'):
                 measurement.archive_layers(image)
 
     def test_retention_preserves_failed_recent_and_rollback_deployments(self):
@@ -116,20 +116,20 @@ class ImageToolsTests(unittest.TestCase):
             retention.complete_and_retain(root, current, root, revision, 'sha256:' + 'a' * 64, 'sha256:' + 'b' * 64)
             self.assertEqual(len(list(backups.iterdir())), 20)
 
-    def test_history_and_archive_measure_the_same_amd64_platform(self):
+    def test_history_and_archive_measure_the_same_arm64_platform(self):
         def save(args, **kwargs):
-            self.assertEqual(args[:4], ['docker', 'save', '--platform', 'linux/amd64'])
+            self.assertEqual(args[:4], ['docker', 'save', '--platform', 'linux/arm64'])
             layer_data = io.BytesIO()
             with tarfile.open(fileobj=layer_data, mode='w') as layer:
                 tar_member(layer, 'data', b'a')
             with tarfile.open(args[args.index('-o') + 1], 'w') as archive:
                 tar_member(archive, 'manifest.json', b'[{"Config":"config.json","Layers":["layer"]}]')
-                tar_member(archive, 'config.json', b'{"os":"linux","architecture":"amd64"}')
+                tar_member(archive, 'config.json', b'{"os":"linux","architecture":"arm64"}')
                 tar_member(archive, 'layer', gzip.compress(layer_data.getvalue()))
         with patch.object(measurement.subprocess, 'check_output', return_value='8192\n') as history, \
              patch.object(measurement.subprocess, 'run', side_effect=save):
             result = measurement.measure('local-image')
-        self.assertEqual(history.call_args.args[0][:4], ['docker', 'history', '--platform', 'linux/amd64'])
+        self.assertEqual(history.call_args.args[0][:4], ['docker', 'history', '--platform', 'linux/arm64'])
         self.assertEqual(result['expanded_bytes'], 8192)
 
 

@@ -43,10 +43,10 @@ def archive_layers(archive_path):
         selected = []
         for manifest in manifests:
             config = json.load(archive.extractfile(manifest['Config']))
-            if config.get('os') == 'linux' and config.get('architecture') == 'amd64':
+            if config.get('os') == 'linux' and config.get('architecture') == 'arm64':
                 selected.append(manifest)
         if len(selected) != 1:
-            raise ValueError('Expected exactly one Linux amd64 image in the saved archive')
+            raise ValueError('Expected exactly one Linux arm64 image in the saved archive')
         allocated = 0
         file_count = 0
         for name in set(selected[0]['Layers']):
@@ -85,7 +85,7 @@ def measure(image):
     # History is queried only on the build machine. Never run this script on a
     # serving host: it saves an archive and reads build metadata locally.
     history = subprocess.check_output(
-        ['docker', 'history', '--platform', 'linux/amd64', '--no-trunc', '--human=false', '--format', '{{.Size}}', image],
+        ['docker', 'history', '--platform', 'linux/arm64', '--no-trunc', '--human=false', '--format', '{{.Size}}', image],
         text=True,
     ).splitlines()
     if not history or any(not value.isdecimal() for value in history):
@@ -95,7 +95,7 @@ def measure(image):
         raise ValueError('Expanded image history is empty')
     with tempfile.TemporaryDirectory(prefix='pricetoken-image-') as directory:
         archive = Path(directory) / 'image.tar'
-        subprocess.run(['docker', 'save', '--platform', 'linux/amd64', '-o', str(archive), image], check=True)
+        subprocess.run(['docker', 'save', '--platform', 'linux/arm64', '-o', str(archive), image], check=True)
         allocated, files = archive_layers(archive)
         counter = Counter()
         with archive.open('rb') as source, gzip.GzipFile(fileobj=counter, mode='wb', mtime=0) as compressed:

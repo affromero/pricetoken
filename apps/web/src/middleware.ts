@@ -244,6 +244,7 @@ function isMaliciousPath(path: string): boolean {
 }
 
 export const config = {
+  runtime: 'nodejs',
   matcher: [
     '/api/v1/:path*',
     '/api/analytics/:path*',
