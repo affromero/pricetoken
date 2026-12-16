@@ -30,9 +30,9 @@ class TestCalculateMusicCost:
 
 class TestCalculateMusicModelCost:
     def test_looks_up_model_from_static_pricing(self) -> None:
-        result = calculate_music_model_cost("elevenlabs-eleven-music", 60)
-        assert result.total_cost == pytest.approx(0.50)
-        assert result.cost_per_minute == 0.50
+        result = calculate_music_model_cost("elevenlabs-eleven-music", 300)
+        assert result.total_cost == pytest.approx(0.75)
+        assert result.cost_per_minute == 0.15
 
     def test_raises_for_unknown_model(self) -> None:
         with pytest.raises(ValueError, match="Unknown music model"):

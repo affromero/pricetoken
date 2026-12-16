@@ -29,9 +29,9 @@ describe('calculateMusicCost', () => {
 
 describe('calculateMusicModelCost', () => {
   it('looks up model from static pricing', () => {
-    const result = calculateMusicModelCost('elevenlabs-eleven-music', 60);
-    expect(result.totalCost).toBeCloseTo(0.50);
-    expect(result.costPerMinute).toBe(0.50);
+    const result = calculateMusicModelCost('elevenlabs-eleven-music', 300);
+    expect(result.totalCost).toBeCloseTo(0.75);
+    expect(result.costPerMinute).toBe(0.15);
   });
 
   it('throws for unknown model', () => {

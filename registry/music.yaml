@@ -2,14 +2,14 @@ models:
   - modelId: elevenlabs-eleven-music
     provider: elevenlabs
     displayName: ElevenLabs Eleven Music
-    costPerMinute: 0.50
-    maxDuration: null
+    costPerMinute: 0.15
+    maxDuration: 300
     outputFormat: mp3
     vocals: true
     official: true
     status: active
     launchDate: "2025-06-01"
-    pricingUrl: "https://elevenlabs.io/pricing"
+    pricingUrl: "https://elevenlabs.io/pricing/api"
 
   - modelId: soundverse-music
     provider: soundverse

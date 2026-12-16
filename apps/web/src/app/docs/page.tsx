@@ -190,8 +190,8 @@ const models = await client.getMusicPricing();
 const cheapest = await client.getCheapestMusicModel();
 
 // Offline cost calculation
-const cost = calculateMusicCost('elevenlabs-eleven-music', 0.50, 300);
-console.log(cost.totalCost); // $2.50 for 5 minutes`;
+const cost = calculateMusicCost('elevenlabs-eleven-music', 0.15, 300);
+console.log(cost.totalCost); // $0.75 for 5 minutes`;
 
 const musicPyExample = `from pricetoken import PriceTokenClient, calculate_music_cost
 
@@ -200,8 +200,8 @@ models = client.get_music_pricing()
 cheapest = client.get_cheapest_music_model()
 
 # Offline cost calculation
-cost = calculate_music_cost("elevenlabs-eleven-music", 0.50, 300)
-print(cost.total_cost)  # 2.5 for 5 minutes`;
+cost = calculate_music_cost("elevenlabs-eleven-music", 0.15, 300)
+print(cost.total_cost)  # $0.75 for 5 minutes`;
 
 const costExample = `import { calculateModelCost } from 'pricetoken';
 
