@@ -2,9 +2,9 @@ import type { ProviderConfig } from './providers';
 
 export const MUSIC_PROVIDERS: Record<string, ProviderConfig> = {
   elevenlabs: {
-    url: 'https://elevenlabs.io/pricing',
+    url: 'https://elevenlabs.io/pricing/api',
     displayName: 'ElevenLabs',
-    requiresBrowser: true,
+    requiresBrowser: false,
   },
   soundverse: {
     url: 'https://www.soundverse.ai/pricing',
