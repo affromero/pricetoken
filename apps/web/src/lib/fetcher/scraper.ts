@@ -32,7 +32,26 @@ export async function fetchPricingPage(url: string): Promise<string> {
   }
 
   const html = await res.text();
+  if (url === 'https://cloud.google.com/model-garden/pricing#imagen') {
+    return imagenPricing(html);
+  }
   return stripHtml(html);
+}
+
+function imagenPricing(html: string): string {
+  const start = html.indexOf('id="imagen"');
+  const end = html.indexOf('id="veo"', start);
+  if (start < 0 || end < 0) throw new Error('Missing Google Cloud Imagen section');
+  const rows = (html.slice(start, end).match(/<tr\b[^>]*>[\s\S]*?<\/tr>/gi) ?? [])
+    .map((row) => stripHtml(row));
+  if (!rows[0]?.includes('Price / 1 count (USD)')) {
+    throw new Error('Unexpected Google Cloud Imagen billing unit');
+  }
+  const rates = rows.filter((row) => /^Imagen \d.*? Image generation\b/.test(row));
+  if (!rates.length || rates.some((row) => !/ Image \$\d+(?:\.\d+)?$/.test(row))) {
+    throw new Error('Missing Google Cloud Imagen generation rates');
+  }
+  return ['Google Cloud Imagen generation, USD per output image', ...rates].join('\n');
 }
 
 export async function fetchPricingPageWithBrowser(

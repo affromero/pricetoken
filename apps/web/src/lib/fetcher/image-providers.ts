@@ -14,8 +14,8 @@ export const IMAGE_PRICING_PROVIDERS: Record<string, ImageProviderConfig> = {
     displayName: 'OpenAI',
   },
   google: {
-    url: 'https://ai.google.dev/gemini-api/docs/pricing',
-    displayName: 'Google',
+    url: 'https://cloud.google.com/model-garden/pricing#imagen',
+    displayName: 'Google Cloud Imagen',
   },
   stability: {
     url: 'https://platform.stability.ai/pricing',
