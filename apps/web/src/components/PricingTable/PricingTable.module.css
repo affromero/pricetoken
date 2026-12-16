@@ -75,6 +75,12 @@
   font-weight: 500;
 }
 
+.schedule {
+  font-size: 0.875rem;
+  line-height: 1.5;
+  margin: 1rem 0;
+}
+
 .price {
   font-family: var(--font-mono);
   font-size: 0.8125rem;
