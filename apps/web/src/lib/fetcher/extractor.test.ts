@@ -43,7 +43,7 @@ vi.mock('@/lib/fetcher-config', () => ({
   }),
 }));
 
-import { extractPricing } from './extractor';
+import { extractKnownPricing, extractPricing } from './extractor';
 import { getFetcherConfig } from '@/lib/fetcher-config';
 
 describe('extractPricing', () => {
@@ -71,6 +71,38 @@ describe('extractPricing', () => {
     });
     const result = await extractPricing(provider, JSON.stringify(model));
     expect(result.models).toMatchObject([model]);
+  });
+
+  describe('known model selection', () => {
+    const known = { modelId: 'deepseek-flash', displayName: 'Flash', inputPerMTok: 0.3, outputPerMTok: 1.2 };
+    const unknown = { ...known, modelId: 'unlisted' };
+    const extract = () => extractKnownPricing('deepseek', 'pricing', new Set([known.modelId]));
+    const response = (...models: typeof known[]) => ({
+      content: JSON.stringify(models),
+      usage: { inputTokens: 100, outputTokens: 50 },
+    });
+
+    it.each([response(), response(unknown)])('recovers from an unusable result %j', async (first) => {
+      mockExtract.mockResolvedValueOnce(first).mockResolvedValueOnce(response(known));
+      expect(await extract()).toEqual([known]);
+    });
+
+    it('stops after two unusable results', async () => {
+      mockExtract.mockResolvedValueOnce(response(unknown)).mockResolvedValueOnce(response())
+        .mockRejectedValue(new Error('unexpected extra request'));
+      expect(await extract()).toEqual([]);
+    });
+
+    it('keeps recognized models from a mixed result without retrying', async () => {
+      mockExtract.mockResolvedValueOnce(response(unknown, known))
+        .mockRejectedValue(new Error('unexpected retry'));
+      expect(await extract()).toEqual([known]);
+    });
+
+    it('surfaces provider errors immediately', async () => {
+      mockExtract.mockRejectedValueOnce(new Error('provider unavailable')).mockResolvedValue(response(known));
+      await expect(extract()).rejects.toThrow('provider unavailable');
+    });
   });
 
   it('parses valid JSON response', async () => {

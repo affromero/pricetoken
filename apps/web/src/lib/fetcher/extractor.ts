@@ -79,6 +79,25 @@ export async function extractPricing(
   };
 }
 
+export async function extractKnownPricing(
+  provider: string,
+  pageText: string,
+  knownIds: ReadonlySet<string>
+): Promise<ExtractedModel[]> {
+  async function attempt() {
+    const { models } = await extractPricing(provider, pageText);
+    const known = models.filter((model) => knownIds.has(model.modelId));
+    const unknown = models.length - known.length;
+    if (unknown > 0) console.warn(`${provider}: filtered out ${unknown} unknown model(s)`);
+    return known;
+  }
+
+  const first = await attempt();
+  if (first.length > 0) return first;
+  console.warn(`${provider}: no known models extracted, retrying once`);
+  return attempt();
+}
+
 function extractJson(text: string): string {
   const trimmed = text.trim();
   // Strip markdown fences

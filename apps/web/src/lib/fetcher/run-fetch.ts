@@ -1,6 +1,6 @@
 import { PRICING_PROVIDERS } from './providers';
 import { fetchPricingPage, fetchPricingPageWithBrowser } from './scraper';
-import { extractPricing } from './extractor';
+import { extractKnownPricing } from './extractor';
 import {
   saveSnapshots,
   seedFromStatic,
@@ -79,23 +79,7 @@ export async function runPricingFetch(options: FetchOptions = {}): Promise<Fetch
         : await fetchPricingPage(config.url);
 
       console.log(`Extracting pricing for ${config.displayName}...`);
-      let extraction = await extractPricing(providerId, pageText);
-      if (extraction.models.length === 0) {
-        console.warn(`${config.displayName}: extraction returned 0 models, retrying once...`);
-        extraction = await extractPricing(providerId, pageText);
-      }
-
-      // Filter out unknown modelIds (AI hallucinations)
-      const knownModels = extraction.models.filter((m) => knownIds.has(m.modelId));
-      const unknownCount = extraction.models.length - knownModels.length;
-      if (unknownCount > 0) {
-        const unknownIds = extraction.models
-          .filter((m) => !knownIds.has(m.modelId))
-          .map((m) => m.modelId);
-        console.warn(
-          `${config.displayName}: filtered out ${unknownCount} unknown model(s): ${unknownIds.join(', ')}`
-        );
-      }
+      const knownModels = await extractKnownPricing(providerId, pageText, knownIds);
 
       if (knownModels.length === 0) {
         errors.push(`${config.displayName}: no known models extracted`);
