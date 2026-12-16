@@ -2,6 +2,7 @@ import { afterEach, describe, it, expect, vi } from 'vitest';
 import * as fs from 'node:fs';
 import { EventEmitter } from 'node:events';
 import { fetchPricingPage, fetchPricingPageWithBrowser, stripHtml } from './scraper';
+import { IMAGE_PRICING_PROVIDERS } from './image-providers';
 
 vi.mock('node:fs', () => ({ readFileSync: vi.fn() }));
 vi.mock('puppeteer-core', async () => {
@@ -48,6 +49,30 @@ describe('stripHtml', () => {
 });
 
 describe('fetchPricingPage', () => {
+  it('isolates Imagen generation before truncation and rejects changed billing units', async () => {
+    const url = IMAGE_PRICING_PROVIDERS.google!.url;
+    const html = 'x'.repeat(40000) + '<div id="imagen"><table>' +
+      '<tr><th>Price / 1 count (USD)</th></tr>' +
+      '<tr><td>Imagen 4</td><td>Upscaling</td><td>Image $0.06</td></tr>' +
+      '<tr><td>Imagen 4</td><td>Image generation</td><td>Image $0.04</td></tr>' +
+      '</table></div><div id="veo">Veo $0.40</div>';
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    try {
+      fetch.mockResolvedValueOnce(new Response(html));
+      expect(await fetchPricingPage(url)).toBe(
+        'Google Cloud Imagen generation, USD per output image\nImagen 4 Image generation Image $0.04'
+      );
+      for (const changed of [html.replace('USD', 'EUR'), html.replace('imagen', 'other'),
+        html.replace('$0.04', 'unavailable'), html.replace('veo', 'other')]) {
+        fetch.mockResolvedValueOnce(new Response(changed));
+        await expect(fetchPricingPage(url)).rejects.toThrow('Google Cloud Imagen');
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('rejects non-OK responses', async () => {
     vi.stubGlobal(
       'fetch',
