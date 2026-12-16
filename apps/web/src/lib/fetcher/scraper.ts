@@ -90,7 +90,7 @@ export async function fetchPricingPageWithBrowser(
 
     await new Promise((r) => setTimeout(r, waitMs));
     const html = await page.content();
-    return stripHtml(html);
+    return stripHtml(html, options?.modelArkSection);
   };
   try {
     if (guard) checkBrowserMemory();
@@ -128,12 +128,22 @@ async function autoScroll(page: { evaluate: (fn: () => Promise<void>) => Promise
   });
 }
 
-export function stripHtml(html: string): string {
-  return html
+export function stripHtml(html: string, section?: BrowserFetchOptions['modelArkSection']): string {
+  const text = html
     .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, '')
     .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '')
     .replace(/<[^>]+>/g, ' ')
     .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, MAX_TEXT_LENGTH);
+    .trim();
+  if (!section) return text.slice(0, MAX_TEXT_LENGTH);
+  const normalized = text.replace(/\u200b/g, '').replace(/\s+/g, ' ');
+  const start = normalized.search(new RegExp(`${section} generation models Pricing\\b`, 'i'));
+  if (start < 0) throw new Error(`Missing ModelArk ${section} pricing section`);
+  const content = normalized.slice(start).split(/ (?=\w+ generation models Pricing\b)/i, 1)[0]!;
+  const excerpt = content.slice(0, MAX_TEXT_LENGTH);
+  const model = section === 'image' ? /seedream/i : /seedance/i;
+  if (!model.test(excerpt) || !/\$\s*\d/.test(excerpt)) {
+    throw new Error(`Missing ModelArk ${section} rates`);
+  }
+  return excerpt;
 }

@@ -1,6 +1,20 @@
 import { describe, it, expect } from 'vitest';
 import { PRICING_PROVIDERS, VIDEO_PROVIDERS } from './providers';
 import { AVATAR_PROVIDERS } from './avatar-providers';
+import { IMAGE_PRICING_PROVIDERS } from './image-providers';
+
+it('reads separate rendered BytePlus rates for images and video', () => {
+  const image = IMAGE_PRICING_PROVIDERS.bytedance!;
+  const video = VIDEO_PROVIDERS.seedance!;
+  expect(image.url).toContain('docs.byteplus.com/en/docs/ModelArk/model-pricing');
+  expect(video.url).toBe(image.url);
+  expect(image.browserOptions?.modelArkSection).toBe('image');
+  expect(video.browserOptions?.modelArkSection).toBe('video');
+  for (const source of [image, video]) {
+    expect(source.requiresBrowser).toBe(true);
+    expect(source.browserOptions?.waitForUsdPrice).toBe(true);
+  }
+});
 
 describe('avatar pricing sources', () => {
   it('uses public rate pages for HeyGen and FAL without launching Chromium', () => {

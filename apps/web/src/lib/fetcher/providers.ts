@@ -7,7 +7,10 @@ export interface BrowserFetchOptions {
   waitForSelector?: string;
   /** Wait for a rendered dollar price on pages with persistent requests. */
   waitForUsdPrice?: boolean;
+  modelArkSection?: 'image' | 'video';
 }
+
+export const MODELARK_PRICING = 'https://docs.byteplus.com/en/docs/ModelArk/model-pricing?redirect=1';
 
 export interface ProviderConfig {
   url: string;
@@ -58,11 +61,10 @@ export const VIDEO_PROVIDERS: Record<string, ProviderConfig> = {
     browserOptions: { waitMs: 8000, scrollToBottom: true, waitForUsdPrice: true },
   },
   seedance: {
-    url: 'https://www.byteplus.com/en/product/seedance',
+    url: MODELARK_PRICING,
     displayName: 'Seedance (ByteDance)',
     requiresBrowser: true,
-    browserOptions: { waitMs: 8000, scrollToBottom: true },
-    fallbackUrls: ['https://www.volcengine.com/product/doubao'],
+    browserOptions: { waitForUsdPrice: true, modelArkSection: 'video' },
   },
   fal: {
     url: 'https://fal.ai/models?category=video-generation',
