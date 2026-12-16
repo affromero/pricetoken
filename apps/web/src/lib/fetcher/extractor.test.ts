@@ -76,10 +76,35 @@ describe('extractPricing', () => {
   describe('known model selection', () => {
     const known = { modelId: 'deepseek-flash', displayName: 'Flash', inputPerMTok: 0.3, outputPerMTok: 1.2 };
     const unknown = { ...known, modelId: 'unlisted' };
-    const extract = () => extractKnownPricing('deepseek', 'pricing', new Set([known.modelId]));
+    const page = [
+      'MODEL deepseek-flash (1) deepseek-v4-pro BASE URL',
+      '1M INPUT TOKENS (CACHE MISS) OFF-PEAK $0.15 $0.66 PEAK $0.3 $1.32',
+      '1M OUTPUT TOKENS OFF-PEAK $0.6 $1.98 PEAK $1.2 $3.96',
+      'Peak hours are 01:00 - 04:00 and 06:00 - 10:00 UTC, Monday through Friday, excluding Chinese public holidays. All other hours are off-peak',
+    ].join(' ');
+    const extract = (source = page) => extractKnownPricing('deepseek', source, new Set([known.modelId]));
     const response = (...models: typeof known[]) => ({
       content: JSON.stringify(models),
       usage: { inputTokens: 100, outputTokens: 50 },
+    });
+
+    it.each([
+      page.replace('$0.15', '$0.14'),
+      page.replace('04:00', '05:00'),
+      page.replace('CACHE MISS', 'CACHE HIT'),
+    ])('rejects changed source terms %s', async (source) => {
+      mockExtract.mockResolvedValueOnce(response(known));
+      await expect(extract(source)).rejects.toThrow(/DeepSeek/);
+    });
+
+    it('rejects off-peak prices extracted as peak for V4 Pro', async () => {
+      const pro = { ...known, modelId: 'deepseek-v4-pro', inputPerMTok: 1.32, outputPerMTok: 3.96 };
+      const read = () => extractKnownPricing('deepseek', page, new Set([pro.modelId]));
+      mockExtract.mockResolvedValueOnce(response(pro)).mockResolvedValueOnce(
+        response({ ...pro, inputPerMTok: 0.66, outputPerMTok: 1.98 })
+      );
+      await expect(read()).resolves.toMatchObject([pro]);
+      await expect(read()).rejects.toThrow(/tier prices/);
     });
 
     it.each([response(), response(unknown)])('recovers from an unusable result %j', async (first) => {
