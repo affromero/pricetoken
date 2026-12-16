@@ -1,5 +1,24 @@
 import { describe, it, expect } from 'vitest';
 import { PRICING_PROVIDERS, VIDEO_PROVIDERS } from './providers';
+import { AVATAR_PROVIDERS } from './avatar-providers';
+
+describe('avatar pricing sources', () => {
+  it('uses public rate pages for HeyGen and FAL without launching Chromium', () => {
+    expect(AVATAR_PROVIDERS.heygen!.url).toContain('help.heygen.com/en/articles/10060327-');
+    expect(AVATAR_PROVIDERS.fal!.url).toBe('https://fal.ai/models/veed/fabric-1.0');
+    for (const provider of ['heygen', 'fal']) {
+      expect(AVATAR_PROVIDERS[provider]!.requiresBrowser).toBeFalsy();
+    }
+  });
+
+  it('uses the rendered Fabric price instead of a Replicate collection listing', () => {
+    const source = AVATAR_PROVIDERS.replicate!;
+    expect(source.url).toBe('https://replicate.com/veed/fabric-1.0');
+    expect(source.requiresBrowser).toBe(true);
+    expect(source.browserOptions?.waitForUsdPrice).toBe(true);
+    expect(source.fallbackUrls).not.toContain(source.url);
+  });
+});
 
 describe('PRICING_PROVIDERS', () => {
   it('exports configs for all 8 providers', () => {

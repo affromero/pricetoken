@@ -41,7 +41,13 @@ export async function fetchPricingPageWithBrowser(
       'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36'
     );
     await page.setExtraHTTPHeaders({ 'Accept-Language': 'en-US,en;q=0.9' });
-    await page.goto(url, { waitUntil: 'networkidle2', timeout: 90_000 });
+    const response = await page.goto(url, {
+      waitUntil: options?.waitForUsdPrice ? 'domcontentloaded' : 'networkidle2',
+      timeout: options?.waitForUsdPrice ? 30_000 : 90_000,
+    });
+    if (response && !response.ok()) {
+      throw new Error(`Failed to fetch ${url}: HTTP ${response.status()}`);
+    }
 
     if (waitForSelector) {
       try {
@@ -53,6 +59,10 @@ export async function fetchPricingPageWithBrowser(
 
     if (scrollToBottom) {
       await autoScroll(page);
+    }
+
+    if (options?.waitForUsdPrice) {
+      await page.waitForFunction(() => /\$\d/.test(document.body.innerText), { timeout: 15_000 });
     }
 
     await new Promise((r) => setTimeout(r, waitMs));
