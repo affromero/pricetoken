@@ -1,3 +1,4 @@
+import React from 'react';
 import type { ConfidenceLevel, FreshnessInfo } from 'pricetoken';
 import { computeConfidenceReason } from '@/lib/confidence';
 import styles from './FreshnessIndicator.module.css';
@@ -17,6 +18,15 @@ function formatAge(hours: number): string {
   return `${days}d ago`;
 }
 
+const sourceLabels = new Map([
+  ['verified', 'Verified'],
+  ['admin', 'Manually updated'],
+  ['seed', 'Seeded'],
+  ['carried', 'Carried forward'],
+  ['flagged', 'Flagged'],
+  ['fetched', 'Fetched'],
+]);
+
 export function FreshnessIndicator({ freshness, confidenceScore, confidenceLevel, source }: FreshnessIndicatorProps) {
   const dotClass = confidenceLevel === 'high'
     ? styles.dotHigh
@@ -24,9 +34,12 @@ export function FreshnessIndicator({ freshness, confidenceScore, confidenceLevel
       ? styles.dotMedium
       : styles.dotLow;
 
-  let title = `Confidence: ${confidenceScore}/100 — Verified ${formatAge(freshness.ageHours)}`;
+  const label = sourceLabels.get(source ?? '') ?? 'Recorded';
+  let title = `${label} ${formatAge(freshness.ageHours)}. Confidence ${confidenceScore}/100`;
   if (confidenceLevel !== 'high' && source) {
-    title += ` — ${computeConfidenceReason(source, freshness, confidenceLevel)}`;
+    title += `. ${computeConfidenceReason(source, freshness, confidenceLevel)}`;
+  } else if (freshness.stale) {
+    title += '. Data may be outdated';
   }
 
   return (
