@@ -137,9 +137,8 @@ export const PRICING_PROVIDERS: Record<string, ProviderConfig> = {
     displayName: 'DeepSeek',
   },
   xai: {
-    url: 'https://docs.x.ai/docs/models',
+    url: 'https://docs.grok.com/developers/models.md',
     displayName: 'xAI',
-    requiresBrowser: true,
   },
   qwen: {
     url: 'https://help.aliyun.com/zh/model-studio/getting-started/models',
