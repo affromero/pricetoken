@@ -21,6 +21,10 @@ it('uses the Kling API balance tables without consumer pricing sources', () => {
 });
 
 it('reads speech API rates directly without mixing in subscription plans', () => {
+  expect(TTS_PROVIDERS.openai).toMatchObject({
+    url: 'https://developers.openai.com/api/docs/models/tts-1',
+    requiresBrowser: false,
+  });
   for (const catalog of [STT_PROVIDERS, TTS_PROVIDERS]) {
     expect(catalog.deepgram!.url).toBe('https://deepgram.com/pricing');
     expect(catalog.elevenlabs!.url).toBe('https://elevenlabs.io/pricing/api');

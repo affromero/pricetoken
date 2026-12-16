@@ -2,7 +2,7 @@ import type { ProviderConfig } from './providers';
 
 export const TTS_PROVIDERS: Record<string, ProviderConfig> = {
   openai: {
-    url: 'https://developers.openai.com/api/docs/pricing',
+    url: 'https://developers.openai.com/api/docs/models/tts-1',
     displayName: 'OpenAI',
     requiresBrowser: false,
   },
