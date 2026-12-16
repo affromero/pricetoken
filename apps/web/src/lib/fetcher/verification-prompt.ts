@@ -8,6 +8,7 @@ Your job: check each model's pricing against the raw text. For each model, respo
 - reason: REQUIRED — always quote the exact price you found in the page text
 
 IMPORTANT — approval rules:
+- For deepseek-flash and deepseek-v4-pro verify the peak cache-miss input and peak output. Reject if either off-peak rate is missing or differs from half the peak rate. Verify the weekday peak periods are 01:00 to 04:00 and 06:00 to 10:00 UTC excluding Chinese public holidays.
 - Focus on PRICES (inputPerMTok, outputPerMTok). Prices must match the raw text exactly.
 - Always quote the exact price from the page text in your reason, e.g. "Page says $2.50/MTok input, $10.00/MTok output — matches extracted data"
 - For contextWindow and maxOutputTokens, allow reasonable equivalences:

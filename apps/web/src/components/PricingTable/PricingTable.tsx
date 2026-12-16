@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import type { ModelPricing } from 'pricetoken';
 import { ProviderFilterChips, PROVIDER_COLORS } from '@/components/ProviderFilterChips/ProviderFilterChips';
 import { CurrencySelector } from '@/components/CurrencySelector/CurrencySelector';
@@ -13,6 +13,15 @@ interface PricingTableProps {
 }
 
 type SortKey = 'provider' | 'displayName' | 'inputPerMTok' | 'outputPerMTok' | 'confidenceScore' | 'launchDate';
+
+export function hasPeakPricing(model: Pick<ModelPricing, 'provider' | 'modelId'>) {
+  return model.provider === 'deepseek' &&
+    (model.modelId === 'deepseek-flash' || model.modelId === 'deepseek-v4-pro');
+}
+
+export function TierPrice({ value, format }: { value: number; format: (rate: number) => string }) {
+  return <>Peak {format(value)}<br />Off-peak {format(value / 2)}</>;
+}
 
 export function PricingTable({ pricing: initialPricing }: PricingTableProps) {
   const [pricing, setPricing] = useState(initialPricing);
@@ -87,6 +96,7 @@ export function PricingTable({ pricing: initialPricing }: PricingTableProps) {
   }
 
   const currencySymbol = currency === 'USD' ? '$' : `${currency} `;
+  const money = (rate: number) => currencySymbol + formatPrice(rate);
 
   return (
     <div className={styles.root}>
@@ -140,11 +150,16 @@ export function PricingTable({ pricing: initialPricing }: PricingTableProps) {
                   {model.provider}
                 </td>
                 <td className={styles.modelName}>
-                  {model.displayName}
+                  {hasPeakPricing(model) ? model.displayName.replace(/ \(peak\)$/, '') : model.displayName}
                   <StatusBadge status={model.status} confidence={model.confidence} source={model.source} freshness={model.freshness} />
                 </td>
-                <td className={styles.price}>{currencySymbol}{formatPrice(model.inputPerMTok)}</td>
-                <td className={styles.price}>{currencySymbol}{formatPrice(model.outputPerMTok)}</td>
+                {(['inputPerMTok', 'outputPerMTok'] as const).map((key) => (
+                  <td className={styles.price} key={key}>
+                    {hasPeakPricing(model)
+                      ? <TierPrice value={model[key]} format={money} />
+                      : money(model[key])}
+                  </td>
+                ))}
                 <td className={styles.context}>
                   {model.contextWindow ? `${(model.contextWindow / 1000).toFixed(0)}K` : '—'}
                 </td>
@@ -164,6 +179,14 @@ export function PricingTable({ pricing: initialPricing }: PricingTableProps) {
           </tbody>
         </table>
       </div>
+      {sorted.some(hasPeakPricing) && (
+        <p className={styles.schedule}>
+          <a href="https://api-docs.deepseek.com/quick_start/pricing">DeepSeek peak hours</a>
+          {' '}are Monday through Friday, 01:00 to 04:00 and 06:00 to 10:00 UTC.
+          All other hours, weekends and Chinese public holidays are off-peak.
+          Input prices assume a cache miss. Sorting and estimates use peak rates.
+        </p>
+      )}
     </div>
   );
 }
