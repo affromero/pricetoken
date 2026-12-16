@@ -37,7 +37,6 @@ IMPORTANT — use these exact modelId values when extracting:
 - Microsoft Azure: azure-neural-standard, azure-tts-hd-v2, azure-tts-neural, azure-custom-neural-professional, azure-custom-neural-professional-hd, azure-personal-voice, azure-custom-deprecated, azure-standard-deprecated
   Note: Include deprecated tiers if they appear on the page — mark with status "deprecated".
 - ElevenLabs: elevenlabs-v3, elevenlabs-multilingual-v2, elevenlabs-flash, elevenlabs-standard
-- PlayHT: playht-2, playht-3-mini
 - Deepgram: deepgram-aura-1, deepgram-aura-1-growth, deepgram-aura-1-payg, deepgram-aura-2, deepgram-aura-2-growth, deepgram-aura-2-payg, deepgram-aura-2-realtime, deepgram-aura-asteria
   Note: Deepgram may list separate pricing for Growth vs Pay-as-you-go plans. Create separate entries for each.
 - FAL: fal-dia-tts, fal-kokoro, fal-f5-tts, fal-orpheus-tts, fal-chatterboxhd, fal-xai-tts, fal-tada-1b, fal-tada-3b

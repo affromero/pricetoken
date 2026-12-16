@@ -28,13 +28,6 @@ export const TTS_PROVIDERS: Record<string, ProviderConfig> = {
     displayName: 'ElevenLabs',
     requiresBrowser: false,
   },
-  playht: {
-    url: 'https://play.ht/pricing/',
-    displayName: 'PlayHT',
-    requiresBrowser: true,
-    fallbackUrls: ['https://docs.play.ht/reference/pricing', 'https://play.ht/studio/pricing'],
-    browserOptions: { waitMs: 8000, scrollToBottom: true },
-  },
   deepgram: {
     url: 'https://deepgram.com/pricing',
     displayName: 'Deepgram',

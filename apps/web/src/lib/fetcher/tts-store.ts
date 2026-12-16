@@ -5,6 +5,13 @@ import { STATIC_TTS_PRICING } from 'pricetoken';
 import type { ExtractedTtsModel } from './tts-extractor';
 import { computeConfidenceScore, confidenceLevelFromScore, computeFreshness } from '@/lib/confidence';
 import { carrySource, findOriginalSnapshot, type RegistryValidationResult } from './store';
+import { TTS_PROVIDERS } from './tts-providers';
+
+const retiredModels = new Set(
+  STATIC_TTS_PRICING
+    .filter((model) => model.status === 'deprecated' && !TTS_PROVIDERS[model.provider])
+    .map((model) => model.modelId)
+);
 
 export async function saveTtsSnapshots(
   provider: string,
@@ -97,7 +104,7 @@ export async function getLatestTtsPricing(provider?: string): Promise<TtsModelPr
       maxCharacters: s.maxCharacters,
       supportedLanguages: s.supportedLanguages,
       source: s.source as TtsModelPricing['source'],
-      status: (s.status as TtsModelPricing['status']) ?? null,
+      status: retiredModels.has(s.modelId) ? 'deprecated' as const : (s.status as TtsModelPricing['status']) ?? null,
       confidence: level,
       confidenceScore: score,
       confidenceLevel: level,
@@ -227,7 +234,8 @@ export async function carryForwardMissingTts(): Promise<number> {
   });
   const todayIds = new Set(todayModels.map((m) => m.modelId));
 
-  const missing = allModels.map((m) => m.modelId).filter((id) => !todayIds.has(id));
+  const missing = allModels.map((m) => m.modelId)
+    .filter((id) => !todayIds.has(id) && !retiredModels.has(id));
   if (missing.length === 0) return 0;
 
   const data: Array<{

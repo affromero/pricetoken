@@ -564,7 +564,7 @@ models:
     voiceType: null
     maxCharacters: null
     supportedLanguages: null
-    status: active
+    status: deprecated
     launchDate: "2023-06-01"
   - modelId: replicate-inworld-tts-1.5-max
     provider: replicate
