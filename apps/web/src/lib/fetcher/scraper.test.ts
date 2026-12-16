@@ -3,8 +3,9 @@ import * as fs from 'node:fs';
 import { fetchPricingPage, fetchPricingPageWithBrowser, stripHtml } from './scraper';
 
 vi.mock('node:fs', () => ({ readFileSync: vi.fn() }));
-vi.mock('puppeteer-core', () => {
-  const mockPage = {
+vi.mock('puppeteer-core', async () => {
+  const { EventEmitter } = await import('node:events');
+  const mockPage = Object.assign(new EventEmitter(), {
     setUserAgent: vi.fn(),
     setExtraHTTPHeaders: vi.fn(),
     setViewport: vi.fn(),
@@ -13,10 +14,10 @@ vi.mock('puppeteer-core', () => {
     content: vi.fn().mockResolvedValue('<html><body><p>Model pricing $5.00</p></body></html>'),
     waitForSelector: vi.fn(),
     evaluate: vi.fn().mockResolvedValue(undefined),
-  };
+  });
   const mockBrowser = {
     newPage: vi.fn().mockResolvedValue(mockPage),
-    close: vi.fn(),
+    close: vi.fn(() => mockPage.removeAllListeners()),
   };
   return {
     launch: vi.fn().mockResolvedValue(mockBrowser),
@@ -48,6 +49,18 @@ describe('fetchPricingPage', () => {
 
 describe('fetchPricingPageWithBrowser', () => {
   const noWait = { waitMs: 0 };
+  it('rejects a crashed renderer during navigation and closes the browser', async () => {
+    const puppeteer = await import('puppeteer-core');
+    const browser = await puppeteer.launch();
+    const page = await browser.newPage();
+    vi.mocked(page.goto).mockImplementationOnce(() => {
+      page.emit('error', new Error('Page crashed!'));
+      return new Promise<never>(() => {});
+    });
+    await expect(fetchPricingPageWithBrowser('https://example.com', noWait))
+      .rejects.toThrow('Page crashed!');
+    expect(browser.close).toHaveBeenCalled();
+  });
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.clearAllMocks();
@@ -160,20 +173,9 @@ describe('fetchPricingPageWithBrowser', () => {
 
   it('closes browser even if navigation fails', async () => {
     const puppeteer = await import('puppeteer-core');
-    const mockPage = {
-      setUserAgent: vi.fn(),
-      setExtraHTTPHeaders: vi.fn(),
-      setViewport: vi.fn(),
-      goto: vi.fn().mockRejectedValue(new Error('timeout')),
-      content: vi.fn(),
-      waitForSelector: vi.fn(),
-      evaluate: vi.fn(),
-    };
-    const mockBrowser = {
-      newPage: vi.fn().mockResolvedValue(mockPage),
-      close: vi.fn(),
-    };
-    vi.mocked(puppeteer.launch).mockResolvedValueOnce(mockBrowser as never);
+    const mockBrowser = await puppeteer.launch();
+    const page = await mockBrowser.newPage();
+    vi.mocked(page.goto).mockRejectedValueOnce(new Error('timeout'));
 
     await expect(fetchPricingPageWithBrowser('https://example.com', noWait)).rejects.toThrow('timeout');
     expect(mockBrowser.close).toHaveBeenCalled();
