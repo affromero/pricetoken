@@ -55,19 +55,48 @@ export async function fetchPricingPageWithBrowser(
   const scrape = async (onCrash: (error: Error) => void) => {
     const page = await browser.newPage();
     page.once('error', onCrash);
+    if (options?.klingBalance) {
+      await page.setRequestInterception(true);
+      page.on('request', request => {
+        const skip = ['image', 'media', 'font'].includes(request.resourceType());
+        void (skip ? request.abort() : request.continue()).catch(onCrash);
+      });
+    }
     await page.setViewport({ width: 1280, height: 800 });
     await page.setUserAgent(
       'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36'
     );
     await page.setExtraHTTPHeaders({ 'Accept-Language': 'en-US,en;q=0.9' });
     const response = await page.goto(url, {
-      waitUntil: options?.waitForUsdPrice ? 'domcontentloaded' : 'networkidle2',
-      timeout: options?.waitForUsdPrice ? 30_000 : 90_000,
+      waitUntil: options?.waitForUsdPrice || options?.klingBalance ? 'domcontentloaded' : 'networkidle2',
+      timeout: options?.waitForUsdPrice || options?.klingBalance ? 30_000 : 90_000,
     });
     if (response && !response.ok()) {
       throw new Error(`Failed to fetch ${url}: HTTP ${response.status()}`);
     }
 
+    if (options?.klingBalance) {
+      await page.waitForFunction(() => /Units\/s/i.test(document.body.innerText), { timeout: 15000 });
+      await page.evaluate(() => {
+        for (const tab of document.querySelectorAll<HTMLElement>('*')) {
+          if (!tab.children.length && tab.innerText === 'Balance' && tab.offsetWidth) tab.click();
+        }
+      });
+      await page.waitForFunction(() => {
+        const tables = Array.from(document.querySelectorAll('table')).filter(t => t.offsetWidth);
+        return tables.length && tables.every(t => /\$[\d.]+\/s/.test(t.innerText) && !/Units\/s/i.test(t.innerText));
+      }, { timeout: 15000 });
+      const rows = await page.evaluate(() => Array.from(document.querySelectorAll('table'))
+        .filter(table => table.offsetWidth)
+        .flatMap(table => Array.from(table.rows, row => Array.from(row.cells, cell => {
+          cell.querySelectorAll('.cell-badge').forEach(badge => badge.parentElement?.remove());
+          return cell.innerText.trim().replace(/\s+/g, ' ');
+        }).join(' | '))).join('\n'));
+      if (!/Kling/i.test(rows) || !/\$\d+(?:\.\d+)?\/s/.test(rows) || /Units\/s/i.test(rows)) {
+        throw new Error('Missing Kling USD video rates');
+      }
+      return rows;
+    }
     if (waitForSelector) {
       try {
         await page.waitForSelector(waitForSelector, { timeout: 15_000 });

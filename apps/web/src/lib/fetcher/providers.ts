@@ -7,6 +7,7 @@ export interface BrowserFetchOptions {
   waitForSelector?: string;
   /** Wait for a rendered dollar price on pages with persistent requests. */
   waitForUsdPrice?: boolean;
+  klingBalance?: boolean;
   modelArkSection?: 'image' | 'video';
 }
 
@@ -39,15 +40,10 @@ export const VIDEO_PROVIDERS: Record<string, ProviderConfig> = {
     browserOptions: { waitMs: 8000, scrollToBottom: true },
   },
   kling: {
-    url: 'https://klingai.com/pricing',
+    url: 'https://kling.ai/dev/pricing',
     displayName: 'Kling',
     requiresBrowser: true,
-    fallbackUrls: [
-      'https://klingai.com/global/developer',
-      'https://docs.klingai.com/api/pricing',
-      'https://platform.klingai.com/pricing',
-    ],
-    browserOptions: { waitMs: 10000, scrollToBottom: true },
+    browserOptions: { klingBalance: true },
   },
   luma: {
     url: 'https://lumalabs.ai/api/pricing',

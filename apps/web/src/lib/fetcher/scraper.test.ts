@@ -9,6 +9,7 @@ vi.mock('puppeteer-core', async () => {
     setUserAgent: vi.fn(),
     setExtraHTTPHeaders: vi.fn(),
     setViewport: vi.fn(),
+    setRequestInterception: vi.fn(),
     goto: vi.fn(),
     waitForFunction: vi.fn(),
     content: vi.fn().mockResolvedValue('<html><body><p>Model pricing $5.00</p></body></html>'),
@@ -58,6 +59,15 @@ describe('fetchPricingPage', () => {
 
 describe('fetchPricingPageWithBrowser', () => {
   const noWait = { waitMs: 0 };
+  it.each(['Kling $500', 'Kling $0.1/s 3 Units/s', 'Other $0.1/s'])(
+    'rejects incomplete Kling balance tables containing %s', async rows => {
+      const puppeteer = await import('puppeteer-core');
+      const page = await (await puppeteer.launch()).newPage();
+      vi.mocked(page.evaluate).mockResolvedValueOnce(undefined).mockResolvedValueOnce(rows);
+      await expect(fetchPricingPageWithBrowser('https://kling.ai/dev/pricing', { klingBalance: true }))
+        .rejects.toThrow('Missing Kling USD video rates');
+    }
+  );
   it('rejects a crashed renderer during navigation and closes the browser', async () => {
     const puppeteer = await import('puppeteer-core');
     const browser = await puppeteer.launch();
