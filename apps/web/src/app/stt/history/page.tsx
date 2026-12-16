@@ -10,7 +10,7 @@ import styles from './page.module.css';
 export const metadata: Metadata = {
   title: 'STT AI Price History',
   description:
-    'Track speech-to-text pricing changes over time. Historical price data for OpenAI, Deepgram, AssemblyAI and more — updated daily.',
+    'Track speech-to-text pricing changes over time. Historical price data for OpenAI, Deepgram, AssemblyAI and more. Updated weekly.',
   alternates: { canonical: 'https://pricetoken.ai/stt/history' },
 };
 

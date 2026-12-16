@@ -10,7 +10,7 @@ import styles from './page.module.css';
 export const metadata: Metadata = {
   title: 'LLM Price History',
   description:
-    'Track LLM pricing changes over time. Historical price data for OpenAI, Anthropic, Google, and more — updated daily.',
+    'Track LLM pricing changes over time. Historical price data for OpenAI, Anthropic, Google, and more. Updated weekly.',
   alternates: { canonical: 'https://pricetoken.ai/history' },
 };
 

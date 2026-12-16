@@ -1,5 +1,5 @@
 [Unit]
-Description=PriceToken daily pricing fetch (all categories + retry)
+Description=PriceToken weekly pricing fetch (all categories + retry)
 After=network-online.target docker.service
 Wants=network-online.target
 

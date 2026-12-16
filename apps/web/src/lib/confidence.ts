@@ -14,7 +14,7 @@ const SOURCE_PRIORS: Record<string, number> = {
   carried: -1.1,
 };
 
-const STALE_THRESHOLD_HOURS = 48;
+const STALE_THRESHOLD_HOURS = 7 * 24;
 
 function sigmoid(x: number): number {
   return 1 / (1 + Math.exp(-x));

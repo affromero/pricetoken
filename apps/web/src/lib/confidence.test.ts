@@ -164,9 +164,9 @@ describe('computeFreshness', () => {
     expect(result.ageHours).toBe(5);
   });
 
-  it('marks as stale after 48 hours', () => {
-    expect(computeFreshness(hoursAgo(47)).stale).toBe(false);
-    expect(computeFreshness(hoursAgo(49)).stale).toBe(true);
+  it('marks as stale after 7 days', () => {
+    expect(computeFreshness(hoursAgo(168)).stale).toBe(false);
+    expect(computeFreshness(hoursAgo(169)).stale).toBe(true);
   });
 
   it('returns ISO string for lastVerified', () => {

@@ -10,7 +10,7 @@ import styles from './page.module.css';
 export const metadata: Metadata = {
   title: 'TTS AI Price History',
   description:
-    'Track text-to-speech pricing changes over time. Historical price data for OpenAI, Google, ElevenLabs and more — updated daily.',
+    'Track text-to-speech pricing changes over time. Historical price data for OpenAI, Google, ElevenLabs and more. Updated weekly.',
   alternates: { canonical: 'https://pricetoken.ai/tts/history' },
 };
 

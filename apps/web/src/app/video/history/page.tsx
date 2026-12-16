@@ -10,7 +10,7 @@ import styles from './page.module.css';
 export const metadata: Metadata = {
   title: 'Video AI Price History',
   description:
-    'Track video AI pricing changes over time. Historical price data for Runway, Sora, Veo, Kling, and more — updated daily.',
+    'Track video AI pricing changes over time. Historical price data for Runway, Sora, Veo, Kling, and more. Updated weekly.',
   alternates: { canonical: 'https://pricetoken.ai/video/history' },
 };
 

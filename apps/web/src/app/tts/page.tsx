@@ -39,7 +39,7 @@ export default async function TtsPage() {
           </h1>
           <p className={styles.subtitle}>
             Compare per-million-character pricing for text-to-speech APIs.
-            Updated daily from official provider pages.
+            Updated weekly from official provider pages.
           </p>
         </section>
 

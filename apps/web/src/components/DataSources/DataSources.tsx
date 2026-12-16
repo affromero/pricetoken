@@ -6,7 +6,7 @@ const PIPELINE_STEPS = [
     number: 1,
     title: 'Scrape',
     description:
-      'Puppeteer fetches each provider\'s official pricing page daily, extracting the raw text content.',
+      'Puppeteer fetches each provider\'s official pricing page weekly, extracting the raw text content.',
   },
   {
     number: 2,

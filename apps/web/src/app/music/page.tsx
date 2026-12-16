@@ -39,7 +39,7 @@ export default async function MusicPage() {
           </h1>
           <p className={styles.subtitle}>
             Compare per-minute costs across AI music APIs.
-            Updated daily from official provider pages.
+            Updated weekly from official provider pages.
           </p>
         </section>
 
