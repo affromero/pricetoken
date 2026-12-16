@@ -55,6 +55,14 @@ models:
     contextWindow: 1048576
     maxOutputTokens: 65536
     status: active
+  - modelId: gemini-3.8-flash
+    provider: google
+    displayName: Gemini 3.8 Flash
+    inputPerMTok: 0.75
+    outputPerMTok: 3.75
+    contextWindow: 1048576
+    maxOutputTokens: 65536
+    status: active
   - modelId: gpt-6.3-astra
     provider: openai
     displayName: GPT-6.3 Astra
@@ -330,6 +338,14 @@ models:
     maxOutputTokens: 128000
     status: active
     launchDate: "2026-03-05"
+  - modelId: grok-4.7
+    provider: xai
+    displayName: Grok 4.7
+    inputPerMTok: 2
+    outputPerMTok: 6
+    contextWindow: 500000
+    maxOutputTokens: null
+    status: active
   - modelId: grok-4.20
     provider: xai
     displayName: Grok 4.20

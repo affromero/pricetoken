@@ -19,9 +19,9 @@ Return a JSON array of objects with these fields:
 IMPORTANT — use these exact modelId values when extracting:
 - OpenAI: gpt-6.3-astra, gpt-6.2-sol, gpt-6.1-terra, gpt-6-luna, gpt-5.4, gpt-5.4-pro, gpt-5.4-mini, gpt-5.4-nano, gpt-5.3-chat-latest, gpt-5.3-codex, gpt-5.2, gpt-5, gpt-5-mini, gpt-5-nano, gpt-4.1, gpt-4.1-mini, gpt-4.1-nano, gpt-4o, gpt-4o-mini, o3, o4-mini, gpt-5.1, o3-pro, o3-mini
 - Anthropic: claude-fable-5-2, claude-opus-5-5, claude-sonnet-5-5, claude-haiku-5-5, claude-opus-4-6, claude-sonnet-4-6, claude-haiku-4-5-20251001
-- Google: gemini-4-carbon, gemini-4-neon, gemini-4-hydrogen, gemini-2.5-pro, gemini-2.5-flash, gemini-2.0-flash, gemini-2.0-flash-lite, gemini-2.5-flash-lite, gemini-3.1-pro-preview, gemini-3.1-flash-lite-preview, gemini-3-flash-preview
+- Google: gemini-4-carbon, gemini-4-neon, gemini-4-hydrogen, gemini-3.8-flash, gemini-2.5-pro, gemini-2.5-flash, gemini-2.0-flash, gemini-2.0-flash-lite, gemini-2.5-flash-lite, gemini-3.1-pro-preview, gemini-3.1-flash-lite-preview, gemini-3-flash-preview
 - DeepSeek: deepseek-chat, deepseek-reasoner
-- xAI: grok-4.20, grok-code-fast-1, grok-4, grok-4.1-fast, grok-3, grok-3-mini
+- xAI: grok-4.7, grok-4.20, grok-code-fast-1, grok-4, grok-4.1-fast, grok-3, grok-3-mini
 - Qwen: qwen3-max, qwq-32b
 - Cohere: command-r-plus, command-r
 - AI21: jamba-large-1.7, jamba-1.5-mini

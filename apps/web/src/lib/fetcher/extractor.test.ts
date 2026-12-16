@@ -55,6 +55,8 @@ describe('extractPricing', () => {
 
   it.each([
     ['google', 'gemini-4-neon', 'Gemini 4 Neon', 3, 15],
+    ['google', 'gemini-3.8-flash', 'Gemini 3.8 Flash', 0.75, 3.75],
+    ['xai', 'grok-4.7', 'Grok 4.7', 2, 6],
     ['anthropic', 'claude-sonnet-5-5', 'Claude Sonnet 5.5', 2, 10],
     ['openai', 'gpt-6.3-astra', 'GPT-6.3 Astra', 8, 40],
   ] as const)('preserves standard rates for %s model %s', async (
