@@ -5,6 +5,13 @@ import { IMAGE_PRICING_PROVIDERS } from './image-providers';
 import { STT_PROVIDERS } from './stt-providers';
 import { TTS_PROVIDERS } from './tts-providers';
 
+it('uses the Kling API balance tables without consumer pricing sources', () => {
+  const source = VIDEO_PROVIDERS.kling!;
+  expect(source.url).toBe('https://kling.ai/dev/pricing');
+  expect(source.browserOptions?.klingBalance).toBe(true);
+  expect(source.fallbackUrls).toBeUndefined();
+});
+
 it('reads speech API rates directly without mixing in subscription plans', () => {
   for (const catalog of [STT_PROVIDERS, TTS_PROVIDERS]) {
     expect(catalog.deepgram!.url).toBe('https://deepgram.com/pricing');
