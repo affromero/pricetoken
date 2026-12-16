@@ -49,6 +49,31 @@ describe('stripHtml', () => {
 });
 
 describe('fetchPricingPage', () => {
+  it('keeps Grok base pricing separate from long context and dated variants', async () => {
+    const url = 'https://docs.grok.com/developers/models.md';
+    const header = '| Model | Context | Input / 1M tokens | Cached input / 1M tokens | Output / 1M tokens |';
+    const base = '| grok-4.7 (< 200k prompt tokens) | 500k | $2.00 | $0.50 | $6.00 |';
+    const page = ['### Text API Pricing', '', header, '| --- | --- | --- | --- | --- |',
+      base, base.replace('<', '≥'), base.replace('4.7', '4.20-0309-reasoning'), '', 'Other prices'].join('\n');
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    try {
+      fetch.mockResolvedValueOnce(new Response(page));
+      const text = await fetchPricingPage(url);
+      expect(text).toContain(base);
+      expect(text).not.toMatch(/≥|0309|Other prices/);
+      for (const invalid of [
+        page.replace('Input /', 'Batch /'), page.replace('<', '≥'),
+        page.replace(base, base + '\n' + base), '<html></html>',
+      ]) {
+        fetch.mockResolvedValueOnce(new Response(invalid));
+        await expect(fetchPricingPage(url)).rejects.toThrow('Grok text pricing');
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('isolates Imagen generation before truncation and rejects changed billing units', async () => {
     const url = IMAGE_PRICING_PROVIDERS.google!.url;
     const html = 'x'.repeat(40000) + '<div id="imagen"><table>' +

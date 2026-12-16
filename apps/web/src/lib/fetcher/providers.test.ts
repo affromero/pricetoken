@@ -136,11 +136,11 @@ describe('PRICING_PROVIDERS', () => {
   });
 
   it('uses the correct xAI docs URL', () => {
-    expect(PRICING_PROVIDERS.xai!.url).toBe('https://docs.x.ai/docs/models');
+    expect(PRICING_PROVIDERS.xai!.url).toBe('https://docs.grok.com/developers/models.md');
   });
 
-  it('xai requires browser scraping', () => {
-    expect(PRICING_PROVIDERS.xai!.requiresBrowser).toBe(true);
+  it('reads xAI text prices without Chromium', () => {
+    expect(PRICING_PROVIDERS.xai!.requiresBrowser).toBeUndefined();
   });
 });
 

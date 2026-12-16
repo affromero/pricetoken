@@ -32,6 +32,21 @@ export async function fetchPricingPage(url: string): Promise<string> {
   }
 
   const html = await res.text();
+  if (url === 'https://docs.grok.com/developers/models.md') {
+    // HTML stripping would consume Markdown comparisons like "< 200k".
+    const table = html.split('### Text API Pricing')[1]?.trim().split(/\r?\n\s*\r?\n/)[0];
+    const header = '| Model | Context | Input / 1M tokens | Cached input / 1M tokens | Output / 1M tokens |';
+    const rows = table?.split(/\r?\n/) ?? [];
+    const base = rows.filter(row =>
+      /^\| grok-[\d.]+ \(< 200k prompt tokens\) \| \d+[kM] \| (?:\$\d+\.\d+ \| ){2}\$\d+\.\d+ \|$/.test(row)
+    );
+    const separator = '| --- | --- | --- | --- | --- |';
+    if (rows[0] !== header || rows[1] !== separator ||
+        base.filter(row => row.startsWith('| grok-4.7 ')).length !== 1) {
+      throw new Error('Unexpected Grok text pricing table or base tier');
+    }
+    return [header, separator, ...base].join('\n');
+  }
   if (url === 'https://cloud.google.com/model-garden/pricing#imagen') {
     return imagenPricing(html);
   }
