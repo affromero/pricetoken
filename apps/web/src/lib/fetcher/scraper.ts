@@ -52,8 +52,9 @@ export async function fetchPricingPageWithBrowser(
     args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'],
   });
   let timer: ReturnType<typeof setInterval> | undefined;
-  const scrape = async () => {
+  const scrape = async (onCrash: (error: Error) => void) => {
     const page = await browser.newPage();
+    page.once('error', onCrash);
     await page.setViewport({ width: 1280, height: 800 });
     await page.setUserAgent(
       'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36'
@@ -92,9 +93,10 @@ export async function fetchPricingPageWithBrowser(
     return stripHtml(html);
   };
   try {
-    if (!guard) return await scrape();
-    checkBrowserMemory();
-    const pressure = new Promise<never>((_, reject) => {
+    if (guard) checkBrowserMemory();
+    return await new Promise<string>((resolve, reject) => {
+      scrape(reject).then(resolve, reject);
+      if (!guard) return;
       timer = setInterval(() => {
         try {
           checkBrowserMemory();
@@ -103,7 +105,6 @@ export async function fetchPricingPageWithBrowser(
         }
       }, 150);
     });
-    return await Promise.race([scrape(), pressure]);
   } finally {
     clearInterval(timer);
     await browser.close();
