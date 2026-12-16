@@ -7,6 +7,7 @@ vi.mock('puppeteer-core', () => {
     setExtraHTTPHeaders: vi.fn(),
     setViewport: vi.fn(),
     goto: vi.fn(),
+    waitForFunction: vi.fn(),
     content: vi.fn().mockResolvedValue('<html><body><p>Model pricing $5.00</p></body></html>'),
     waitForSelector: vi.fn(),
     evaluate: vi.fn().mockResolvedValue(undefined),
@@ -54,6 +55,25 @@ describe('fetchPricingPageWithBrowser', () => {
       expect.objectContaining({ headless: true })
     );
     expect(result).toContain('Model pricing $5.00');
+  });
+
+  it('rejects a rendered error page even if it contains pricing text', async () => {
+    const puppeteer = await import('puppeteer-core');
+    const page = await (await puppeteer.launch()).newPage();
+    vi.mocked(page.goto, { partial: true }).mockResolvedValueOnce({
+      ok: () => false, status: () => 404,
+    });
+    await expect(fetchPricingPageWithBrowser('https://example.com', noWait))
+      .rejects.toThrow('HTTP 404');
+  });
+
+  it('rejects a missing price instead of extracting unrelated page content', async () => {
+    const puppeteer = await import('puppeteer-core');
+    const page = await (await puppeteer.launch()).newPage();
+    vi.mocked(page.waitForFunction).mockRejectedValueOnce(new Error('No visible price'));
+    await expect(fetchPricingPageWithBrowser('https://example.com', {
+      ...noWait, waitForUsdPrice: true,
+    })).rejects.toThrow('No visible price');
   });
 
   it('sets viewport to 1280x800', async () => {

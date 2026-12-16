@@ -5,6 +5,8 @@ export interface BrowserFetchOptions {
   scrollToBottom?: boolean;
   /** CSS selector to wait for before extracting (e.g. for React SPAs) */
   waitForSelector?: string;
+  /** Wait for a rendered dollar price on pages with persistent requests. */
+  waitForUsdPrice?: boolean;
 }
 
 export interface ProviderConfig {
