@@ -10,7 +10,7 @@ import styles from './page.module.css';
 export const metadata: Metadata = {
   title: 'Music Price History',
   description:
-    'Track AI music generation pricing changes over time. Historical price data for ElevenLabs, Soundverse, and more — updated daily.',
+    'Track AI music generation pricing changes over time. Historical price data for ElevenLabs, Soundverse, and more. Updated weekly.',
   alternates: { canonical: 'https://pricetoken.ai/music/history' },
 };
 

@@ -10,7 +10,7 @@ import styles from './page.module.css';
 export const metadata: Metadata = {
   title: 'Avatar AI Price History',
   description:
-    'Track AI avatar pricing changes over time. Historical price data for HeyGen and more — updated daily.',
+    'Track AI avatar pricing changes over time. Historical price data for HeyGen and more. Updated weekly.',
   alternates: { canonical: 'https://pricetoken.ai/avatar/history' },
 };
 

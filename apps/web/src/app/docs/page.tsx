@@ -730,7 +730,7 @@ export default function DocsPage() {
             </div>
             <div className={styles.tableRow}>
               <span className={styles.tableLabel}><code>freshness.stale</code></span>
-              <span className={styles.tableValue}>true if data is older than 48 hours</span>
+              <span className={styles.tableValue}>true if data is older than 7 days</span>
             </div>
           </div>
         </section>

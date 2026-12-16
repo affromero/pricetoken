@@ -39,7 +39,7 @@ export default async function VideoPage() {
           </h1>
           <p className={styles.subtitle}>
             Compare per-minute pricing across Runway, Sora, Veo, Kling, and more.
-            Updated daily from official provider pages.
+            Updated weekly from official provider pages.
           </p>
         </section>
 

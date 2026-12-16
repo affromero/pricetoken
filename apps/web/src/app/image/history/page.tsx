@@ -10,7 +10,7 @@ import styles from './page.module.css';
 export const metadata: Metadata = {
   title: 'Image AI Price History',
   description:
-    'Track image AI pricing changes over time. Historical price data for DALL-E, Imagen, Stable Diffusion, FLUX, and more — updated daily.',
+    'Track image AI pricing changes over time. Historical price data for DALL-E, Imagen, Stable Diffusion, FLUX, and more. Updated weekly.',
   alternates: { canonical: 'https://pricetoken.ai/image/history' },
 };
 

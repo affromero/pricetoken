@@ -41,7 +41,7 @@ export default async function AvatarPage() {
           </h1>
           <p className={styles.subtitle}>
             Compare per-minute pricing for AI avatar and talking-head APIs.
-            Updated daily from official provider pages.
+            Updated weekly from official provider pages.
           </p>
         </section>
 

@@ -39,7 +39,7 @@ export default async function ImagePricingPage() {
           </h1>
           <p className={styles.subtitle}>
             Compare per-image pricing across DALL-E, Imagen, Stable Diffusion, FLUX, and more.
-            Updated daily from official provider pages.
+            Updated weekly from official provider pages.
           </p>
         </section>
 

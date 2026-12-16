@@ -110,14 +110,14 @@ Rate limit headers: `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-R
 
 PriceToken uses a conference-style multi-agent verification pipeline — modeled after academic peer review — to ensure pricing accuracy:
 
-1. **Scrape** — Puppeteer fetches each provider's official pricing page daily
+1. **Scrape** — Puppeteer fetches each provider's official pricing page weekly
 2. **Extract** — An AI agent extracts structured pricing data from the raw page text
 3. **Reviewers** — Independent AI agents from different providers cross-check every extracted price against the raw page text. Each agent must quote the exact price it found. A model is accepted when at least two out of three reviewers agree.
 4. **Prior check** — Extracted prices are compared against the last known snapshot. Price changes exceeding 50% require unanimous reviewer approval.
 5. **Area Chair** — Models that reviewers couldn't agree on get a second round of review. Area chair agents see the previous reviewers' arguments and disagreements, then make their own independent judgment.
 6. **General Chair** — If the area chair round still can't reach consensus, an optional arbitrator agent (configurable in the admin panel) makes the final ruling. It sees all prior verdicts and has final authority.
 
-Models rejected at every tier are saved to the database as "flagged" for admin review. If a daily run fails entirely, pricing updates freeze until an admin resolves the issue.
+Models rejected at every tier are saved to the database as "flagged" for admin review. If a weekly run fails entirely, pricing updates freeze until an admin resolves the issue.
 
 ### Confidence Scoring
 
@@ -129,14 +129,14 @@ Every model gets a Bayesian confidence score (0–100) computed at query time. T
 | `confidenceLevel` | `"high"` (≥80), `"medium"` (50–79), `"low"` (<50) |
 | `freshness.lastVerified` | ISO timestamp of last verification |
 | `freshness.ageHours` | Hours since last verification |
-| `freshness.stale` | `true` if older than 48 hours |
+| `freshness.stale` | `true` if older than 7 days |
 
 See the [docs](https://pricetoken.ai/docs) for the full Bayesian model and prior table.
 
 ## Architecture
 
 ```
-Provider pricing pages → Daily cron (AI extraction)
+Provider pricing pages → Weekly cron (AI extraction)
                               ↓
                      Tier 1: Reviewers
                     (N independent AI agents)
@@ -166,11 +166,11 @@ registry/*.yaml  ──→  scripts/generate-static.ts  ──→  12 static fil
   Contributors                                            SDK packages
   edit here                                              (npm + PyPI)
      ↑
-  Daily cron
+  Weekly cron
   (API → YAML)
 ```
 
-- **Automated**: Daily cron scrapes providers → writes to DB → `update-static.ts` pulls from the API and updates `registry/*.yaml` → `generate-static.ts` produces static files
+- **Automated**: Weekly cron scrapes providers → writes to DB → `update-static.ts` pulls from the API and updates `registry/*.yaml` → `generate-static.ts` produces static files
 - **Manual**: Contributors edit `registry/*.yaml` directly → run `npm run generate-static` → open a PR
 - **CI**: `generate-static --check` validates YAML and ensures static files match on every PR
 
@@ -226,12 +226,12 @@ cp .env.example .env  # Configure DATABASE_URL, REDIS_URL, ANTHROPIC_API_KEY
 docker compose -f docker-compose.prod.yml up -d
 ```
 
-### Daily Cron
+### Weekly Cron
 
-Set up a daily cron job to trigger the pricing scraper:
+Set up a weekly cron job in UTC to trigger the pricing scraper:
 
 ```
-0 6 * * * curl -sf -H "Authorization: Bearer $CRON_SECRET" https://your-domain/api/cron/fetch-pricing
+0 6 * * 1 curl -sf -H "Authorization: Bearer $CRON_SECRET" https://your-domain/api/cron/fetch-pricing
 ```
 
 Add `CRON_SECRET` to your environment variables.

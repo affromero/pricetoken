@@ -53,6 +53,22 @@ describe('extractPricing', () => {
     process.env.OPENAI_API_KEY = 'test-openai-key';
   });
 
+  it.each([
+    ['google', 'gemini-4-neon', 'Gemini 4 Neon', 3, 15],
+    ['anthropic', 'claude-sonnet-5-5', 'Claude Sonnet 5.5', 2, 10],
+    ['openai', 'gpt-6.3-astra', 'GPT-6.3 Astra', 8, 40],
+  ] as const)('preserves standard rates for %s model %s', async (
+    provider, modelId, displayName, inputPerMTok, outputPerMTok
+  ) => {
+    const model = { modelId, displayName, inputPerMTok, outputPerMTok };
+    mockExtract.mockResolvedValue({
+      content: JSON.stringify([model]),
+      usage: { inputTokens: 100, outputTokens: 50 },
+    });
+    const result = await extractPricing(provider, JSON.stringify(model));
+    expect(result.models).toMatchObject([model]);
+  });
+
   it('parses valid JSON response', async () => {
     const mockModels = [
       { modelId: 'gpt-4.1', displayName: 'GPT-4.1', inputPerMTok: 2, outputPerMTok: 8 },

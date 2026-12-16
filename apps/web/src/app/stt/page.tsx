@@ -39,7 +39,7 @@ export default async function SttPage() {
           </h1>
           <p className={styles.subtitle}>
             Compare per-minute pricing for speech-to-text APIs.
-            Updated daily from official provider pages.
+            Updated weekly from official provider pages.
           </p>
         </section>
 
