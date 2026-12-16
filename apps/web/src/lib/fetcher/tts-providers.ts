@@ -26,12 +26,7 @@ export const TTS_PROVIDERS: Record<string, ProviderConfig> = {
   elevenlabs: {
     url: 'https://elevenlabs.io/pricing/api',
     displayName: 'ElevenLabs',
-    requiresBrowser: true,
-    fallbackUrls: [
-      'https://elevenlabs.io/pricing',
-      'https://elevenlabs.io/docs/overview/models',
-    ],
-    browserOptions: { waitMs: 20000, scrollToBottom: true, waitForSelector: '[class*=price], [class*=Price], [class*=cost], [class*=plan], [class*=Plan], [class*=tier], table, [role=table], [data-testid*=price]' },
+    requiresBrowser: false,
   },
   playht: {
     url: 'https://play.ht/pricing/',
@@ -43,8 +38,7 @@ export const TTS_PROVIDERS: Record<string, ProviderConfig> = {
   deepgram: {
     url: 'https://deepgram.com/pricing',
     displayName: 'Deepgram',
-    requiresBrowser: true,
-    browserOptions: { waitMs: 8000, scrollToBottom: true },
+    requiresBrowser: false,
   },
   fal: {
     url: 'https://fal.ai/models?category=text-to-speech',
