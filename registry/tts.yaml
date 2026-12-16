@@ -501,8 +501,17 @@ models:
     voiceType: neural
     maxCharacters: null
     supportedLanguages: 9
-    status: active
-    launchDate: "2026-03-26"
+    status: deprecated
+    launchDate: "2026-03-23"
+  - modelId: mistral-voxtral-mini-tts-3
+    provider: mistral
+    displayName: Mistral Voxtral Mini TTS 3
+    costPerMChars: 13
+    voiceType: neural
+    maxCharacters: null
+    supportedLanguages: null
+    status: preview
+    launchDate: "2026-10-20"
   - modelId: openai-gpt-4o-mini-tts
     provider: openai
     displayName: OpenAI GPT-4o Mini TTS

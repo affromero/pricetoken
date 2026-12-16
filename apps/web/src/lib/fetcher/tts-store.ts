@@ -9,7 +9,8 @@ import { TTS_PROVIDERS } from './tts-providers';
 
 const retiredModels = new Set(
   STATIC_TTS_PRICING
-    .filter((model) => model.status === 'deprecated' && !TTS_PROVIDERS[model.provider])
+    .filter((model) => model.status === 'deprecated' &&
+      (!TTS_PROVIDERS[model.provider] || model.modelId === 'mistral-voxtral'))
     .map((model) => model.modelId)
 );
 

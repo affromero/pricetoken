@@ -1,4 +1,16 @@
 import type { ProviderConfig } from './providers';
+import type { ExtractedTtsModel } from './tts-extractor';
+
+export function validateVoxtralRate(page: string, models: ExtractedTtsModel[]): void {
+  const table = /## Pricing \| Type \| USD \| EUR \| Unit \| \| --- \| --- \| --- \| --- \| \| Input \| \$(\d+(?:\.\d+)?) \| [^|]+ \| \/M Chars \|/;
+  const price = Number(page.match(table)?.[1]);
+  const model = models[0];
+  if (!page.startsWith('# Voxtral Mini TTS 3 Source: /models/voxtral-mini-tts-3-0 ') ||
+      models.length !== 1 || model?.modelId !== 'mistral-voxtral-mini-tts-3' ||
+      !(price > 0) || price !== model.costPerMChars) {
+    throw new Error('Voxtral Mini TTS 3 extraction differs from the USD character rate');
+  }
+}
 
 export const TTS_PROVIDERS: Record<string, ProviderConfig> = {
   openai: {
@@ -63,7 +75,7 @@ export const TTS_PROVIDERS: Record<string, ProviderConfig> = {
     ].join('\n'),
   },
   mistral: {
-    url: 'https://docs.mistral.ai/capabilities/audio/text_to_speech',
+    url: 'https://docs.mistral.ai/llms/models/voxtral-mini-tts-3-0/llms.txt',
     displayName: 'Mistral',
     requiresBrowser: false,
   },
