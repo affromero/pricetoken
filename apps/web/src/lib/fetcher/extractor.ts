@@ -79,6 +79,27 @@ export async function extractPricing(
   };
 }
 
+function verifyDeepSeekTiers(page: string, models: ExtractedModel[]) {
+  const schedule = 'Peak hours are 01:00 - 04:00 and 06:00 - 10:00 UTC, Monday through Friday, excluding Chinese public holidays. All other hours are off-peak';
+  const header = /MODEL deepseek-flash(?: \(\d+\))? deepseek-v4-pro BASE URL/;
+  const row = /OFF-PEAK \$([\d.]+) \$([\d.]+) PEAK \$([\d.]+) \$([\d.]+)(?=\s|$)/;
+  const input = page.split('1M INPUT TOKENS (CACHE MISS) ')[1]?.match(row);
+  const output = page.split('1M OUTPUT TOKENS ')[1]?.match(row);
+  if (!header.test(page) || !page.includes(schedule) || !input || !output ||
+      input.index !== 0 || output.index !== 0) {
+    throw new Error('DeepSeek pricing table or UTC schedule changed');
+  }
+  for (const model of models) {
+    const column = ['deepseek-flash', 'deepseek-v4-pro'].indexOf(model.modelId);
+    if (column < 0) continue;
+    for (const [rates, price] of [[input, model.inputPerMTok], [output, model.outputPerMTok]] as const) {
+      if (price <= 0 || price !== Number(rates[column + 3]) || price / 2 !== Number(rates[column + 1])) {
+        throw new Error('Unexpected DeepSeek tier prices for ' + model.modelId);
+      }
+    }
+  }
+}
+
 export async function extractKnownPricing(
   provider: string,
   pageText: string,
@@ -87,6 +108,7 @@ export async function extractKnownPricing(
   async function attempt() {
     const { models } = await extractPricing(provider, pageText);
     const known = models.filter((model) => knownIds.has(model.modelId));
+    if (provider === 'deepseek' && known.length) verifyDeepSeekTiers(pageText, known);
     const unknown = models.length - known.length;
     if (unknown > 0) console.warn(`${provider}: filtered out ${unknown} unknown model(s)`);
     return known;
