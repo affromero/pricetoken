@@ -9,7 +9,7 @@ import styles from './page.module.css';
 export const metadata: Metadata = {
   title: 'Compare Video AI Models',
   description:
-    'Side-by-side pricing comparison of video AI models across Runway, Sora, Veo, Kling, and more.',
+    'Side-by-side pricing comparison of video AI models across Runway, Fal, Kling, and more.',
   alternates: { canonical: 'https://pricetoken.ai/video/compare' },
 };
 

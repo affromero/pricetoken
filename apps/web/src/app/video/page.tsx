@@ -7,9 +7,9 @@ import { STATIC_VIDEO_PRICING } from 'pricetoken';
 import styles from './page.module.css';
 
 export const metadata: Metadata = {
-  title: 'Video AI Pricing — Compare Runway, Sora, Veo, Kling & More',
+  title: 'Video AI Pricing | Compare Runway, Fal, Kling & More',
   description:
-    'Real-time pricing for video AI generation APIs. Compare cost per minute across Runway, Sora, Veo, Pika, Kling, Luma, and more.',
+    'Weekly pricing for video generation APIs. Compare cost per minute across Runway, Fal, Pika, Kling, Luma, and more.',
   alternates: { canonical: 'https://pricetoken.ai/video' },
 };
 
@@ -38,7 +38,7 @@ export default async function VideoPage() {
             <span className={styles.accent}>Every provider.</span>
           </h1>
           <p className={styles.subtitle}>
-            Compare per-minute pricing across Runway, Sora, Veo, Kling, and more.
+            Compare per-minute pricing across Runway, Fal, Kling, and more.
             Updated weekly from official provider pages.
           </p>
         </section>

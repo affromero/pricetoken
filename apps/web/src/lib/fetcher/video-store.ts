@@ -6,9 +6,9 @@ import type { ExtractedVideoModel } from './video-extractor';
 import { carrySource, findOriginalSnapshot, type RegistryValidationResult } from './store';
 import { computeConfidenceScore, confidenceLevelFromScore, computeFreshness } from '@/lib/confidence';
 
-// The direct Gemini API preview closed on 2026-10-22. Reseller IDs remain independent.
+// Retire exact registry IDs so independent reseller listings keep their own status.
 const retiredModels = new Set(
-  STATIC_VIDEO_PRICING.filter((m) => m.provider === 'veo' && m.status === 'deprecated')
+  STATIC_VIDEO_PRICING.filter((m) => m.status === 'deprecated')
     .map((m) => m.modelId)
 );
 
@@ -20,6 +20,8 @@ export async function saveVideoSnapshots(
   agentTotal?: number
 ): Promise<number> {
   if (models.length === 0) return 0;
+  const retired = models.find((m) => retiredModels.has(m.modelId));
+  if (retired) throw new Error(`Cannot renew retired video model ${retired.modelId}`);
 
   // Look up prior snapshots to preserve launchDate and inputType
   const priorSnapshots = await prisma.$queryRaw<
@@ -188,7 +190,8 @@ export async function seedVideoFromStatic(staticPricing: VideoModelPricing[]): P
     })
   ).map((r: { modelId: string }) => r.modelId);
 
-  const missing = staticPricing.filter((m) => !existingIds.includes(m.modelId));
+  const current = staticPricing.filter((m) => m.status !== 'deprecated' && !retiredModels.has(m.modelId));
+  const missing = current.filter((m) => !existingIds.includes(m.modelId));
   let created = 0;
 
   if (missing.length > 0) {
@@ -212,7 +215,7 @@ export async function seedVideoFromStatic(staticPricing: VideoModelPricing[]): P
     console.log(`Seeded ${created} new video models (${existingIds.length} already existed)`);
   }
 
-  const withDates = staticPricing.filter((m) => m.launchDate);
+  const withDates = current.filter((m) => m.launchDate);
   let updated = 0;
   for (const m of withDates) {
     const { count } = await prisma.videoPricingSnapshot.updateMany({

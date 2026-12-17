@@ -71,9 +71,9 @@ export const VIDEO_CORRECTIONS: VideoCorrection[] = [
     resolution: '720p',
     maxDuration: 12,
     qualityMode: 'standard',
-    status: 'active',
+    status: 'deprecated',
     launchDate: '2025-02-01',
-    reason: 'inputType curation + maxDuration fix (12s, not 20s)',
+    reason: 'OpenAI shut down the Sora 2 API on 2026-09-24',
   },
   {
     modelId: 'sora2-pro-720p',
@@ -84,9 +84,9 @@ export const VIDEO_CORRECTIONS: VideoCorrection[] = [
     resolution: '720p',
     maxDuration: 25,
     qualityMode: 'professional',
-    status: 'active',
+    status: 'deprecated',
     launchDate: '2025-02-01',
-    reason: 'inputType curation + maxDuration fix (25s, not 20s)',
+    reason: 'OpenAI shut down the Sora 2 API on 2026-09-24',
   },
   {
     modelId: 'sora2-pro-1024p',
@@ -97,9 +97,9 @@ export const VIDEO_CORRECTIONS: VideoCorrection[] = [
     resolution: '1024p',
     maxDuration: 25,
     qualityMode: 'professional',
-    status: 'active',
+    status: 'deprecated',
     launchDate: '2025-02-01',
-    reason: 'inputType curation + maxDuration fix (25s, not 20s); renamed from 1080p to 1024p (1792x1024)',
+    reason: 'OpenAI shut down the Sora 2 API on 2026-09-24',
   },
   {
     modelId: 'sora2-pro-1080p',
@@ -110,9 +110,9 @@ export const VIDEO_CORRECTIONS: VideoCorrection[] = [
     resolution: '1080p',
     maxDuration: 20,
     qualityMode: 'professional',
-    status: 'active',
+    status: 'deprecated',
     launchDate: '2025-02-01',
-    reason: 'True 1080p (1920x1080) at $0.70/sec = $42/min',
+    reason: 'OpenAI shut down the Sora 2 API on 2026-09-24',
   },
 
   // =========================================================================

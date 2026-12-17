@@ -31,7 +31,6 @@ export const VIDEO_PROVIDERS: Record<string, ProviderConfig> = {
     fallbackUrls: ['https://help.runwayml.com/hc/en-us/articles/credits-pricing', 'https://docs.runwayml.com/docs/api-pricing'],
     browserOptions: { waitMs: 8000, scrollToBottom: true },
   },
-  sora: { url: 'https://developers.openai.com/api/docs/pricing', displayName: 'Sora (OpenAI)' },
   pika: {
     url: 'https://pika.art/pricing',
     displayName: 'Pika',

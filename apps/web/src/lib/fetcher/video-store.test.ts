@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest';
-import { carryForwardMissingVideo, getLatestVideoPricing } from './video-store';
+import { STATIC_VIDEO_PRICING } from 'pricetoken';
+import { carryForwardMissingVideo, getLatestVideoPricing, saveVideoSnapshots, seedVideoFromStatic } from './video-store';
 import { VIDEO_SYSTEM_PROMPT } from './video-system-prompt';
 
 const { query, findMany } = vi.hoisted(() => ({ query: vi.fn(), findMany: vi.fn() }));
@@ -19,6 +20,33 @@ it('preserves direct Veo history and leaves reseller pricing available', async (
   expect(direct).toMatchObject({ status: 'deprecated', costPerMinute: 24 });
   expect(snapshot.status).toBe('active');
   expect(reseller?.status).toBe('active');
+});
+
+it('preserves the four direct Sora prices without renewing or seeding them', async () => {
+  const direct = STATIC_VIDEO_PRICING.filter((m) => m.provider === 'sora');
+  expect(direct.map((m) => m.modelId).sort()).toEqual([
+    'sora2-720p', 'sora2-pro-1024p', 'sora2-pro-1080p', 'sora2-pro-720p',
+  ]);
+  expect(direct.every((m) => m.status === 'deprecated')).toBe(true);
+  expect(VIDEO_SYSTEM_PROMPT).not.toContain('- Sora:');
+  expect(VIDEO_SYSTEM_PROMPT).toContain('fal-sora2-720p');
+  const reseller = STATIC_VIDEO_PRICING.find((m) => m.modelId === 'fal-sora2-720p')!;
+  expect(reseller.status).toBe('active');
+  const snapshots = [...direct, reseller].map((m) => ({
+    ...m, status: 'active' as const, createdAt: new Date(),
+    launchDate: m.launchDate ? new Date(m.launchDate) : null,
+  }));
+  query.mockResolvedValueOnce(snapshots);
+  const prices = await getLatestVideoPricing();
+  expect(prices.map((m) => [m.modelId, m.costPerMinute, m.status])).toEqual(
+    [...direct, reseller].map((m) => [m.modelId, m.costPerMinute, m.status])
+  );
+  findMany.mockResolvedValueOnce(direct).mockResolvedValueOnce([]).mockResolvedValueOnce([]);
+  expect(await carryForwardMissingVideo()).toBe(0);
+  expect(await seedVideoFromStatic(direct)).toBe(0);
+  await expect(saveVideoSnapshots('sora', [{
+    modelId: 'sora2-720p', displayName: 'Sora 2', costPerMinute: 6,
+  }])).rejects.toThrow('retired video model');
 });
 
 it('does not renew discontinued Gemini API video prices', async () => {

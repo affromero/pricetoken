@@ -1,7 +1,7 @@
 export const VIDEO_SYSTEM_PROMPT = `You are a video AI pricing data extractor. Extract video generation model pricing from the given text.
 Return a JSON array of objects with these fields:
-- modelId: identifier in format "{provider}-{model}-{resolution}" (e.g. "runway-gen4-720p", "sora2-1080p", "fal-veo3-1080p")
-- displayName: human-readable name (e.g. "Runway Gen-4 720p", "Sora 2 Pro 1080p")
+- modelId: identifier in format "{provider}-{model}-{resolution}" (e.g. "runway-gen4-720p", "fal-veo3-1080p")
+- displayName: human-readable name (e.g. "Runway Gen-4 720p")
 - costPerMinute: price per minute of generated video in USD (number)
 - resolution: video resolution, one of "720p", "1080p", "4k", or other (string, optional)
 - maxDuration: maximum video duration in seconds (number, REQUIRED)
@@ -37,7 +37,6 @@ CRITICAL conversion rules — show your work mentally before outputting:
 
 IMPORTANT — use these exact modelId values when extracting:
 - Runway: runway-gen4-720p, runway-gen4-turbo-720p, runway-gen4.5-720p, runway-gen3alpha-720p
-- Sora: sora2-720p, sora2-pro-720p, sora2-pro-1024p, sora2-pro-1080p
 - Kling: kling-3.0-1080p, kling-v3-omni-1080p, kling-video-o1-1080p, kling-v3-1080p
 - Luma: luma-ray2-720p, luma-ray2-1080p, luma-ray-flash2-720p, luma-ray-flash2-1080p
 - Pika: pika-2.5-1080p
