@@ -12,7 +12,8 @@ interface MusicCostCalculatorProps {
 }
 
 export function MusicCostCalculator({ pricing: initialPricing }: MusicCostCalculatorProps) {
-  const [pricing, setPricing] = useState(initialPricing);
+  const [prices, setPricing] = useState(initialPricing);
+  const pricing = useMemo(() => prices.filter((m) => m.status !== 'deprecated'), [prices]);
   const [providerFilter, setProviderFilter] = useState('');
   const [durationMinutes, setDurationMinutes] = useState(5);
   const [currency, setCurrency] = useState('USD');

@@ -30,6 +30,7 @@ export async function getMusicProviderSummaries(): Promise<MusicProviderSummary[
   >();
 
   for (const model of all) {
+    if (model.status === 'deprecated') continue;
     if (!providerMap.has(model.provider)) {
       const config = MUSIC_PROVIDERS[model.provider];
       const displayName = config?.displayName ?? model.provider;
@@ -53,7 +54,7 @@ export async function compareMusicModels(modelIds: string[]): Promise<MusicModel
 }
 
 export async function getCheapestMusicModel(provider?: string, dateRange?: DateRange): Promise<MusicModelPricing | null> {
-  let all = await getLatestMusicPricing(provider);
+  let all = (await getLatestMusicPricing(provider)).filter((m) => m.status !== 'deprecated');
   if (dateRange?.after) all = all.filter((m) => m.launchDate && m.launchDate >= dateRange.after!);
   if (dateRange?.before) all = all.filter((m) => m.launchDate && m.launchDate <= dateRange.before!);
   if (all.length === 0) return null;

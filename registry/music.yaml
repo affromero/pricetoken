@@ -33,7 +33,7 @@ models:
     vocals: true
     official: false
     pricingNote: "Unofficial. 12 cr/call, 2 songs/call = $0.03/song at 4 min max"
-    status: active
+    status: deprecated
     launchDate: "2024-05-01"
     pricingUrl: "https://sunoapi.org/billing"
 
@@ -46,7 +46,7 @@ models:
     vocals: true
     official: false
     pricingNote: "Unofficial. 12 cr/call, 2 songs/call = $0.03/song at 8 min max"
-    status: active
+    status: deprecated
     launchDate: "2025-09-01"
     pricingUrl: "https://sunoapi.org/billing"
 
@@ -59,7 +59,7 @@ models:
     vocals: true
     official: false
     pricingNote: "Unofficial. 12 cr/call, 2 songs/call = $0.03/song at 8 min max"
-    status: active
+    status: deprecated
     launchDate: "2025-09-01"
     pricingUrl: "https://sunoapi.org/billing"
 
@@ -72,7 +72,7 @@ models:
     vocals: true
     official: false
     pricingNote: "Unofficial. 12 cr/call, 2 songs/call = $0.03/song at 8 min max"
-    status: active
+    status: deprecated
     launchDate: "2025-09-01"
     pricingUrl: "https://sunoapi.org/billing"
 
@@ -85,6 +85,6 @@ models:
     vocals: true
     official: false
     pricingNote: "Unofficial. 12 cr/call, 2 songs/call = $0.03/song at 8 min max"
-    status: active
+    status: deprecated
     launchDate: "2026-01-01"
     pricingUrl: "https://sunoapi.org/billing"

@@ -6,6 +6,12 @@ import type { ExtractedMusicModel } from './music-extractor';
 import { carrySource, findOriginalSnapshot, type RegistryValidationResult } from './store';
 import { computeConfidenceScore, confidenceLevelFromScore, computeFreshness } from '@/lib/confidence';
 
+const retiredModels = new Set(
+  STATIC_MUSIC_PRICING
+    .filter((model) => model.status === 'deprecated')
+    .map((model) => model.modelId)
+);
+
 export async function saveMusicSnapshots(
   provider: string,
   models: ExtractedMusicModel[],
@@ -119,7 +125,7 @@ export async function getLatestMusicPricing(provider?: string): Promise<MusicMod
       official: s.official,
       pricingNote: s.pricingNote,
       source: s.source as MusicModelPricing['source'],
-      status: (s.status as MusicModelPricing['status']) ?? null,
+      status: retiredModels.has(s.modelId) ? 'deprecated' : (s.status as MusicModelPricing['status']) ?? null,
       confidence: level,
       confidenceScore: score,
       confidenceLevel: level,
