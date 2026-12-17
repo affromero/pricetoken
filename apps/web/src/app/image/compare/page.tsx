@@ -9,7 +9,7 @@ import styles from './page.module.css';
 export const metadata: Metadata = {
   title: 'Compare Image AI Models',
   description:
-    'Side-by-side pricing comparison of image AI models across DALL-E, Imagen, Stable Diffusion, FLUX, and more.',
+    'Side-by-side pricing comparison of image AI models across Imagen, Stable Diffusion, FLUX, and more.',
   alternates: { canonical: 'https://pricetoken.ai/image/compare' },
 };
 

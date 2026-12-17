@@ -18,6 +18,6 @@ Return ONLY a JSON array of verdict objects, no markdown or explanation.
 
 Example response:
 [
-  {"modelId": "dall-e-3-hd-1024", "approved": true, "reason": "Page says $0.080/image for HD 1024x1024 — matches"},
+  {"modelId": "imagen-4-standard", "approved": true, "reason": "The listed standard rate matches the extracted price."},
   {"modelId": "flux-2-pro", "approved": false, "reason": "Page says $0.03/image but extracted $0.05"}
 ]`;

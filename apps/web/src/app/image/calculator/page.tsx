@@ -9,7 +9,7 @@ import styles from './page.module.css';
 export const metadata: Metadata = {
   title: 'Image AI Cost Calculator',
   description:
-    'Estimate the cost of AI-generated images across DALL-E, Imagen, Stable Diffusion, FLUX, and more. Adjust the slider and compare prices instantly.',
+    'Estimate the cost of AI-generated images across Imagen, Stable Diffusion, FLUX, and more. Adjust the slider and compare prices instantly.',
   alternates: { canonical: 'https://pricetoken.ai/image/calculator' },
 };
 

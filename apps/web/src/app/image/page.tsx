@@ -9,7 +9,7 @@ import styles from './page.module.css';
 export const metadata: Metadata = {
   title: 'Image Generation Pricing',
   description:
-    'Compare image generation API pricing across providers. DALL-E, Imagen, Stable Diffusion, FLUX, and more.',
+    'Compare image generation API pricing across providers. Imagen, Stable Diffusion, FLUX, and more.',
   alternates: { canonical: 'https://pricetoken.ai/image' },
 };
 
@@ -38,7 +38,7 @@ export default async function ImagePricingPage() {
             <span className={styles.accent}>Every provider.</span>
           </h1>
           <p className={styles.subtitle}>
-            Compare per-image pricing across DALL-E, Imagen, Stable Diffusion, FLUX, and more.
+            Compare per-image pricing across Imagen, Stable Diffusion, FLUX, and more.
             Updated weekly from official provider pages.
           </p>
         </section>

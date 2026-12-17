@@ -5,6 +5,10 @@ import { STATIC_IMAGE_PRICING } from 'pricetoken';
 import { computeConfidenceScore, confidenceLevelFromScore, computeFreshness } from '@/lib/confidence';
 import { carrySource, findOriginalSnapshot, type RegistryValidationResult } from './store';
 
+const retiredModels = new Set(
+  STATIC_IMAGE_PRICING.filter((model) => model.status === 'deprecated').map((model) => model.modelId)
+);
+
 export interface ExtractedImageModel {
   modelId: string;
   displayName: string;
@@ -118,7 +122,7 @@ export async function getLatestImagePricing(provider?: string): Promise<ImageMod
       maxResolution: s.maxResolution,
       supportedFormats: s.supportedFormats,
       source: s.source as ImageModelPricing['source'],
-      status: (s.status as ImageModelPricing['status']) ?? null,
+      status: retiredModels.has(s.modelId) ? 'deprecated' : (s.status as ImageModelPricing['status']) ?? null,
       confidence: level,
       confidenceScore: score,
       confidenceLevel: level,
@@ -245,7 +249,7 @@ export async function carryForwardMissingImages(): Promise<number> {
   });
   const todayIds = new Set(todayModels.map((m) => m.modelId));
 
-  const missing = allModels.map((m) => m.modelId).filter((id) => !todayIds.has(id));
+  const missing = allModels.map((m) => m.modelId).filter((id) => !todayIds.has(id) && !retiredModels.has(id));
   if (missing.length === 0) return 0;
 
   const data: Array<{
@@ -317,6 +321,7 @@ export async function registryValidateCarriedImages(): Promise<RegistryValidatio
   const mismatchIds: string[] = [];
 
   for (const snap of carriedSnapshots) {
+    if (retiredModels.has(snap.modelId)) continue;
     const reg = registryByModel.get(snap.modelId);
     if (reg && reg.pricePerImage === snap.pricePerImage) {
       matchIds.push(snap.id);
@@ -351,5 +356,5 @@ export async function getKnownImageModelIds(): Promise<Set<string>> {
       select: { modelId: true },
     })
   ).map((r: { modelId: string }) => r.modelId);
-  return new Set([...staticIds, ...dbIds]);
+  return new Set([...staticIds, ...dbIds].filter((id) => !retiredModels.has(id)));
 }
