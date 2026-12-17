@@ -42,7 +42,7 @@ export async function saveMusicSnapshots(
       provider,
       displayName: m.displayName,
       costPerMinute: m.costPerMinute,
-      maxDuration: m.maxDuration ?? prior?.maxDuration ?? null,
+      maxDuration: m.maxDuration ?? (m.modelId === 'soundverse-music' ? null : prior?.maxDuration ?? null),
       outputFormat: m.outputFormat ?? prior?.outputFormat ?? null,
       vocals: m.vocals ?? prior?.vocals ?? null,
       official: m.official ?? prior?.official ?? true,
@@ -240,6 +240,7 @@ export async function carryForwardMissingMusic(): Promise<number> {
   const startOfDay = new Date(today + 'T00:00:00Z');
 
   const allModels = await prisma.musicPricingSnapshot.findMany({
+    where: { provider: { not: 'sunoapi' } },
     distinct: ['modelId'],
     select: { modelId: true },
   });
@@ -310,7 +311,7 @@ export async function registryValidateCarriedMusic(): Promise<RegistryValidation
 
   const carriedSnapshots = await prisma.musicPricingSnapshot.findMany({
     where: { source: 'carried', createdAt: { gte: startOfDay } },
-    select: { id: true, modelId: true, costPerMinute: true },
+    select: { id: true, provider: true, modelId: true, costPerMinute: true },
   });
 
   if (carriedSnapshots.length === 0) return { validated: 0, unvalidated: 0 };
@@ -324,7 +325,7 @@ export async function registryValidateCarriedMusic(): Promise<RegistryValidation
 
   for (const snap of carriedSnapshots) {
     const reg = registryByModel.get(snap.modelId);
-    if (reg && reg.costPerMinute === snap.costPerMinute) {
+    if (snap.provider !== 'sunoapi' && reg && reg.costPerMinute === snap.costPerMinute) {
       matchIds.push(snap.id);
     } else {
       mismatchIds.push(snap.id);

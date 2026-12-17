@@ -14,15 +14,15 @@ models:
   - modelId: soundverse-music
     provider: soundverse
     displayName: Soundverse Music Generation
-    costPerMinute: 0.0125
-    maxDuration: 240
+    costPerMinute: 0.0175
+    maxDuration: null
     outputFormat: mp3
-    vocals: true
+    vocals: false
     official: true
-    pricingNote: "Approximated from ~$0.05/song at ~4 min avg"
+    pricingNote: "Estimated from $0.07 per royalty-free v5 track assuming 4 minutes"
     status: active
     launchDate: "2025-01-01"
-    pricingUrl: "https://www.soundverse.ai/pricing"
+    pricingUrl: "https://www.soundverse.ai/docs/tool-catalog"
 
   - modelId: sunoapi-suno-v4
     provider: sunoapi
