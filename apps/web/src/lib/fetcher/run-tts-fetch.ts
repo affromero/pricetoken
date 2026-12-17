@@ -1,5 +1,5 @@
 import { STATIC_TTS_PRICING } from 'pricetoken';
-import { TTS_PROVIDERS, validateVoxtralRate } from './tts-providers';
+import { TTS_PROVIDERS, validateInworldRate, validateVoxtralRate } from './tts-providers';
 import { fetchPricingPage, fetchPricingPageWithBrowser } from './scraper';
 import { extractTtsPricing } from './tts-extractor';
 import {
@@ -99,6 +99,7 @@ export async function runTtsFetch(): Promise<TtsFetchResult> {
       }
 
       if (providerId === 'mistral') validateVoxtralRate(pageText, extraction.models);
+      if (providerId === 'replicate') validateInworldRate(pageText, extraction.models);
 
       // Sanity check — reject obviously wrong prices before verification
       const saneModels = extraction.models.filter((m) => {

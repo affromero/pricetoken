@@ -30,6 +30,7 @@ export async function getTtsProviderSummaries(): Promise<TtsProviderSummary[]> {
   >();
 
   for (const model of all) {
+    if (model.status === 'deprecated') continue;
     if (!providerMap.has(model.provider)) {
       const config = TTS_PROVIDERS[model.provider];
       const displayName = config?.displayName ?? model.provider;
@@ -53,7 +54,7 @@ export async function compareTtsModels(modelIds: string[]): Promise<TtsModelPric
 }
 
 export async function getCheapestTtsModel(provider?: string, dateRange?: DateRange): Promise<TtsModelPricing | null> {
-  let all = await getLatestTtsPricing(provider);
+  let all = (await getLatestTtsPricing(provider)).filter((m) => m.status !== 'deprecated');
   if (dateRange?.after) all = all.filter((m) => m.launchDate && m.launchDate >= dateRange.after!);
   if (dateRange?.before) all = all.filter((m) => m.launchDate && m.launchDate <= dateRange.before!);
   if (all.length === 0) return null;
