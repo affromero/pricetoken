@@ -1,11 +1,35 @@
 import { expect, it, vi } from 'vitest';
 import { checkMusicSource, validateSoundverse } from './music-providers';
 import { registryValidateCarriedMusic } from './music-store';
+import { getCurrentMusicPricing, getCheapestMusicModel, getMusicProviderSummaries } from '../music-pricing-queries';
 
-const { findMany, updateMany } = vi.hoisted(() => ({ findMany: vi.fn(), updateMany: vi.fn() }));
-vi.mock('@/lib/prisma', () => ({
-  prisma: { musicPricingSnapshot: { findMany, updateMany } },
+const { findMany, updateMany, query } = vi.hoisted(() => ({
+  findMany: vi.fn(), updateMany: vi.fn(), query: vi.fn(),
 }));
+vi.mock('@/lib/prisma', () => ({
+  prisma: { $queryRaw: query, musicPricingSnapshot: { findMany, updateMany } },
+}));
+
+it('preserves legacy Suno prices without recommending deprecated models', async () => {
+  const createdAt = new Date('2026-01-01T00:00:00Z');
+  const legacy = ['v4', 'v4.5', 'v4.5-plus', 'v4.5-all', 'v5'].map((version) => ({
+    modelId: 'sunoapi-suno-' + version, provider: 'sunoapi', status: 'active',
+    costPerMinute: 0.00375, source: 'seed', createdAt,
+  }));
+  const active = { ...legacy[0], modelId: 'elevenlabs-eleven-music', provider: 'elevenlabs', costPerMinute: 0.15 };
+  query.mockResolvedValue([...legacy, active]);
+  const models = await getCurrentMusicPricing();
+  for (const model of legacy) {
+    expect(models.find((m) => m.modelId === model.modelId)).toMatchObject({
+      status: 'deprecated', costPerMinute: model.costPerMinute, lastUpdated: createdAt.toISOString(),
+    });
+    expect(model.status).toBe('active');
+  }
+  expect(await getCheapestMusicModel()).toMatchObject({ modelId: active.modelId, status: 'active' });
+  expect(await getMusicProviderSummaries()).toEqual([expect.objectContaining({ id: 'elevenlabs' })]);
+  query.mockResolvedValueOnce(legacy);
+  expect(await getCheapestMusicModel('sunoapi')).toBeNull();
+});
 
 const table = 'Music generation operations: generate_music , similar_music ' +
   'Version Royalty-Free Standard Distribution Sync Master v5 / v6 / v7 / v8 ' +
