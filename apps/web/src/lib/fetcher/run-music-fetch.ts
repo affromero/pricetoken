@@ -1,5 +1,5 @@
 import { STATIC_MUSIC_PRICING } from 'pricetoken';
-import { MUSIC_PROVIDERS } from './music-providers';
+import { MUSIC_PROVIDERS, checkMusicSource, validateSoundverse } from './music-providers';
 import { fetchPricingPage, fetchPricingPageWithBrowser } from './scraper';
 import { extractMusicPricing } from './music-extractor';
 import {
@@ -43,6 +43,7 @@ export async function runMusicFetch(): Promise<MusicFetchResult> {
         ? await fetchPricingPageWithBrowser(config.url, config.browserOptions)
         : await fetchPricingPage(config.url);
 
+      pageText = checkMusicSource(providerId, pageText);
       console.log(`Extracting music pricing for ${config.displayName}...`);
       let extraction = await extractMusicPricing(providerId, pageText);
       if (extraction.models.length === 0) {
@@ -85,6 +86,8 @@ export async function runMusicFetch(): Promise<MusicFetchResult> {
         await saveFetchRun(providerId, [], [], [], 0, 'no music models extracted');
         continue;
       }
+
+      if (providerId === 'soundverse') validateSoundverse(pageText, extraction.models);
 
       // Sanity check — reject obviously wrong prices before verification
       const saneModels = extraction.models.filter((m) => {

@@ -19,5 +19,5 @@ Return ONLY a JSON array of verdict objects, no markdown or explanation.
 Example response:
 [
   {"modelId": "elevenlabs-eleven-music", "approved": true, "reason": "The page lists $0.15 per minute for music generation."},
-  {"modelId": "sunoapi-suno-v4.5", "approved": false, "reason": "Page says $0.01/credit x 5 credits = $0.05/song, at 4 min = $0.0125/min but extracted $0.00625/min"}
+  {"modelId": "sunoapi-suno-v4.5", "approved": false, "reason": "The billing page does not state the generation cost."}
 ]`;
