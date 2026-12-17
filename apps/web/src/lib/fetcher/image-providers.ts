@@ -9,10 +9,6 @@ export interface ImageProviderConfig {
 }
 
 export const IMAGE_PRICING_PROVIDERS: Record<string, ImageProviderConfig> = {
-  openai: {
-    url: 'https://developers.openai.com/api/docs/pricing',
-    displayName: 'OpenAI',
-  },
   google: {
     url: 'https://cloud.google.com/model-garden/pricing#imagen',
     displayName: 'Google Cloud Imagen',

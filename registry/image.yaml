@@ -9,7 +9,7 @@ models:
     maxResolution: null
     supportedFormats:
       - png
-    status: active
+    status: deprecated
     launchDate: "2022-11-01"
   - modelId: dall-e-3-hd-1024
     provider: openai
@@ -21,7 +21,7 @@ models:
     maxResolution: 1792x1024
     supportedFormats:
       - png
-    status: active
+    status: deprecated
     launchDate: "2023-10-01"
   - modelId: dall-e-3-hd-1792
     provider: openai
@@ -33,7 +33,7 @@ models:
     maxResolution: null
     supportedFormats:
       - png
-    status: active
+    status: deprecated
     launchDate: "2023-10-01"
   - modelId: dall-e-3-standard-1024
     provider: openai
@@ -45,7 +45,7 @@ models:
     maxResolution: 1792x1024
     supportedFormats:
       - png
-    status: active
+    status: deprecated
     launchDate: "2023-10-01"
   - modelId: dall-e-3-standard-1792
     provider: openai
@@ -57,7 +57,7 @@ models:
     maxResolution: null
     supportedFormats:
       - png
-    status: active
+    status: deprecated
     launchDate: "2023-10-01"
   - modelId: fal-flux-1-dev
     provider: fal
@@ -359,7 +359,7 @@ models:
     maxResolution: 1024x1536
     supportedFormats:
       - png
-    status: active
+    status: deprecated
     launchDate: "2025-04-23"
   - modelId: gpt-image-1.5-high
     provider: openai
@@ -371,7 +371,7 @@ models:
     maxResolution: 1024x1536
     supportedFormats:
       - png
-    status: active
+    status: deprecated
     launchDate: "2026-03-17"
   - modelId: gpt-image-1.5-low
     provider: openai
@@ -383,7 +383,7 @@ models:
     maxResolution: 1024x1536
     supportedFormats:
       - png
-    status: active
+    status: deprecated
     launchDate: "2026-03-17"
   - modelId: gpt-image-1.5-medium
     provider: openai
@@ -395,7 +395,7 @@ models:
     maxResolution: 1024x1536
     supportedFormats:
       - png
-    status: active
+    status: deprecated
     launchDate: "2026-03-17"
   - modelId: gpt-image-1-low
     provider: openai
@@ -407,7 +407,7 @@ models:
     maxResolution: 1024x1536
     supportedFormats:
       - png
-    status: active
+    status: deprecated
     launchDate: "2025-04-23"
   - modelId: gpt-image-1-medium
     provider: openai
@@ -419,7 +419,7 @@ models:
     maxResolution: 1024x1536
     supportedFormats:
       - png
-    status: active
+    status: deprecated
     launchDate: "2025-04-23"
   - modelId: grok-imagine-image
     provider: xai

@@ -9,7 +9,8 @@ interface ImageCostCalculatorProps {
   models: ImageModelPricing[];
 }
 
-export function ImageCostCalculator({ models }: ImageCostCalculatorProps) {
+export function ImageCostCalculator({ models: pricing }: ImageCostCalculatorProps) {
+  const models = pricing.filter((m) => m.status !== 'deprecated');
   const [selectedModelId, setSelectedModelId] = useState(models[0]?.modelId ?? '');
   const [imageCount, setImageCount] = useState(100);
 

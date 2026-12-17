@@ -1,6 +1,6 @@
 export const IMAGE_SYSTEM_PROMPT = `You are a pricing data extractor. Extract image generation model pricing from the given text.
 Return a JSON array of objects with these fields:
-- modelId: the API model identifier (e.g. "dall-e-3", "imagen-4", "stable-diffusion-3.5")
+- modelId: the API model identifier (e.g. "imagen-4", "stable-diffusion-3.5")
 - displayName: human-readable name
 - pricePerImage: price per single image generation in USD (number)
 - pricePerMegapixel: price per megapixel if available (number, optional)
@@ -19,7 +19,6 @@ Return a JSON array of objects with these fields:
   - Omit only if absolutely no date information is available
 
 IMPORTANT — use these exact modelId values when extracting:
-- OpenAI: dall-e-3-standard-1024, dall-e-3-hd-1024, dall-e-3-standard-1792, dall-e-3-hd-1792, dall-e-2-1024, gpt-image-1-low, gpt-image-1-medium, gpt-image-1-high
 - Google: imagen-3, imagen-4-fast, imagen-4-standard, imagen-4-ultra
 - Stability AI: sd-3.5-large, sd-3.5-large-turbo, stable-image-ultra, stable-image-core
 - BFL (FLUX.1): flux-1.1-pro, flux-1.1-pro-ultra, flux-1.1-pro-raw, flux-1-kontext-pro, flux-1-kontext-max, flux-1-fill-pro
@@ -30,11 +29,11 @@ IMPORTANT — use these exact modelId values when extracting:
 - Ideogram: ideogram-v3, ideogram-v3-turbo
 - xAI: grok-imagine-image-pro, grok-imagine-image
 
-Map display names to these IDs. For example: "DALL-E 3 Standard" → "dall-e-3-standard-1024", "FLUX 1.1 Pro" → "flux-1.1-pro", "SD 3.5 Large" → "sd-3.5-large", "Recraft V4" → "recraft-v4-raster".
+Map display names to these IDs. For example: "FLUX 1.1 Pro" → "flux-1.1-pro", "SD 3.5 Large" → "sd-3.5-large", "Recraft V4" → "recraft-v4-raster".
 If you find a model NOT in this list, create a new entry following the naming pattern above.
 
 Only include image generation models. Skip text, embedding, audio, and video models.
-If a model has multiple quality tiers or resolutions at different prices, create separate entries with descriptive modelId suffixes (e.g. "dall-e-3-standard-1024", "dall-e-3-hd-1024").
+If a model has multiple quality tiers or resolutions at different prices, create separate entries with descriptive modelId suffixes.
 
 CRITICAL conversion rules:
 1. Credits to USD: find the credit→USD rate first, then compute per-image cost.
