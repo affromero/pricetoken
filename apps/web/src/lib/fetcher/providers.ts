@@ -104,14 +104,16 @@ export const VIDEO_PROVIDERS: Record<string, ProviderConfig> = {
     browserOptions: { waitMs: 8000, scrollToBottom: true },
   },
   replicate: {
-    url: 'https://replicate.com/collections/text-to-video',
+    url: 'https://replicate.com/bytedance/seedance-1-pro-fast',
     displayName: 'Replicate',
     requiresBrowser: true,
+    // Only use model pages with explicit rates per second of output.
     fallbackUrls: [
-      'https://replicate.com/pricing',
-      'https://replicate.com/collections/image-to-video',
+      'https://replicate.com/bytedance/seedance-1-lite',
+      'https://replicate.com/wavespeedai/wan-2.1-i2v-480p',
+      'https://replicate.com/wavespeedai/wan-2.1-i2v-720p',
     ],
-    browserOptions: { waitMs: 8000, scrollToBottom: true },
+    browserOptions: { waitForUsdPrice: true },
   },
 };
 

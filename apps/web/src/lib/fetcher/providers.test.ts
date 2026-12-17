@@ -6,6 +6,18 @@ import { STT_PROVIDERS } from './stt-providers';
 import { TTS_PROVIDERS } from './tts-providers';
 import { MUSIC_PROVIDERS } from './music-providers';
 
+it('reads rendered Replicate video rates for both Seedance tiers and Wan resolutions', () => {
+  const source = VIDEO_PROVIDERS.replicate!;
+  expect(source.requiresBrowser).toBe(true);
+  expect(source.browserOptions?.waitForUsdPrice).toBe(true);
+  expect([source.url, ...(source.fallbackUrls ?? [])]).toEqual([
+    'https://replicate.com/bytedance/seedance-1-pro-fast',
+    'https://replicate.com/bytedance/seedance-1-lite',
+    'https://replicate.com/wavespeedai/wan-2.1-i2v-480p',
+    'https://replicate.com/wavespeedai/wan-2.1-i2v-720p',
+  ]);
+});
+
 it('reads ElevenLabs music rates directly from API pricing', () => {
   expect(MUSIC_PROVIDERS.elevenlabs).toMatchObject({
     url: 'https://elevenlabs.io/pricing/api',
