@@ -12,7 +12,8 @@ interface VideoCostCalculatorProps {
 }
 
 export function VideoCostCalculator({ pricing: initialPricing }: VideoCostCalculatorProps) {
-  const [pricing, setPricing] = useState(initialPricing);
+  const [rows, setPricing] = useState(initialPricing);
+  const pricing = useMemo(() => rows.filter((m) => m.status !== 'deprecated'), [rows]);
   const [providerFilter, setProviderFilter] = useState('');
   const [durationMinutes, setDurationMinutes] = useState(1.0);
   const [resolutionFilter, setResolutionFilter] = useState('');

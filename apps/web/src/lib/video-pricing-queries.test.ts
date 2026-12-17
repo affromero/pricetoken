@@ -39,9 +39,9 @@ const mockVideoPricing: VideoModelPricing[] = [
     launchDate: '2025-09-01',
   },
   {
-    modelId: 'sora2-pro-1080p',
-    provider: 'sora',
-    displayName: 'Sora 2 Pro 1080p',
+    modelId: 'fal-sora2-pro-1080p',
+    provider: 'fal',
+    displayName: 'Fal Sora 2 Pro 1080p',
     costPerMinute: 42.0,
     inputType: 'text,image',
     resolution: '1080p',
@@ -70,7 +70,7 @@ vi.mock('./fetcher/providers', () => ({
   VIDEO_PROVIDERS: {
     runway: { url: 'https://runwayml.com/pricing', displayName: 'Runway' },
     kling: { url: 'https://klingai.com/pricing', displayName: 'Kling' },
-    sora: { url: 'https://openai.com/api/pricing/', displayName: 'Sora (OpenAI)' },
+    fal: { url: 'https://fal.ai/', displayName: 'Fal' },
   },
 }));
 
@@ -137,7 +137,7 @@ describe('getVideoProviderSummaries', () => {
     const result = await getVideoProviderSummaries();
     expect(result).toHaveLength(3);
     const ids = result.map((p) => p.id).sort();
-    expect(ids).toEqual(['kling', 'runway', 'sora']);
+    expect(ids).toEqual(['fal', 'kling', 'runway']);
     expect(result.find((p) => p.id === 'runway')!.displayName).toBe('Runway');
   });
 

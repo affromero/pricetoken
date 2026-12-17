@@ -9,7 +9,7 @@ import styles from './page.module.css';
 export const metadata: Metadata = {
   title: 'Video AI Cost Calculator',
   description:
-    'Estimate the cost of AI-generated video across Runway, Sora, Veo, Kling, and more. Drag the slider and compare prices instantly.',
+    'Estimate the cost of AI-generated video across Runway, Fal, Kling, and more. Drag the slider and compare prices instantly.',
   alternates: { canonical: 'https://pricetoken.ai/video/calculator' },
 };
 

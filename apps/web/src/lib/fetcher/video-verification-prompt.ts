@@ -31,5 +31,5 @@ Return ONLY a JSON array of verdict objects, no markdown or explanation.
 Example response:
 [
   {"modelId": "runway-gen4-720p", "approved": true, "reason": "Price: page says $0.10/sec = $6.00/min — matches. Max duration: page says up to 10s — matches."},
-  {"modelId": "sora2-1080p", "approved": false, "reason": "Price matches ($6.00/min) but maxDuration wrong: page says up to 20s, extracted 10s"}
+  {"modelId": "fal-veo3-1080p", "approved": false, "reason": "Price matches ($6.00/min) but maxDuration wrong: page says up to 20s, extracted 10s"}
 ]`;

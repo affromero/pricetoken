@@ -367,7 +367,7 @@ export default function DocsPage() {
             videoContent={
               <>
                 <p className={styles.text}>
-                  Per-minute pricing for video generation across Runway, Sora, Veo, Kling, and more.
+                  Per-minute pricing for video generation across Runway, Fal, Kling, and more.
                   Uses <code>costPerMinute</code> instead of token pricing.
                 </p>
                 <CodeBlock

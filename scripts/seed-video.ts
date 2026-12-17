@@ -46,6 +46,7 @@ async function main() {
   let backfilledLaunchDate = 0;
 
   for (const c of VIDEO_CORRECTIONS) {
+    if (c.status === 'deprecated') continue;
     const existing = latestByModel.get(c.modelId);
 
     if (!existing) {
