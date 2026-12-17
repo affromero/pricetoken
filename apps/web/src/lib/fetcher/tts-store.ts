@@ -10,7 +10,8 @@ import { TTS_PROVIDERS } from './tts-providers';
 const retiredModels = new Set(
   STATIC_TTS_PRICING
     .filter((model) => model.status === 'deprecated' &&
-      (!TTS_PROVIDERS[model.provider] || model.modelId === 'mistral-voxtral'))
+      (!TTS_PROVIDERS[model.provider] || model.provider === 'replicate' ||
+        model.modelId === 'mistral-voxtral'))
     .map((model) => model.modelId)
 );
 
@@ -304,6 +305,7 @@ export async function registryValidateCarriedTts(): Promise<RegistryValidationRe
   const mismatchIds: string[] = [];
 
   for (const snap of carriedSnapshots) {
+    if (retiredModels.has(snap.modelId)) continue;
     const reg = registryByModel.get(snap.modelId);
     if (reg && reg.costPerMChars === snap.costPerMChars) {
       matchIds.push(snap.id);

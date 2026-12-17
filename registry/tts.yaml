@@ -582,12 +582,21 @@ models:
     voiceType: neural
     maxCharacters: null
     supportedLanguages: null
-    status: active
+    status: deprecated
     launchDate: null
   - modelId: replicate-inworld-tts-1.5-mini
     provider: replicate
     displayName: Inworld TTS 1.5 Mini
     costPerMChars: 5
+    voiceType: neural
+    maxCharacters: null
+    supportedLanguages: null
+    status: deprecated
+    launchDate: null
+  - modelId: replicate-inworld-realtime-tts-2
+    provider: replicate
+    displayName: Inworld Realtime TTS 2
+    costPerMChars: 25
     voiceType: neural
     maxCharacters: null
     supportedLanguages: null

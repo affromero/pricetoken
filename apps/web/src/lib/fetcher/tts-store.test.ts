@@ -1,12 +1,46 @@
 import { expect, it, vi } from 'vitest';
-import { TTS_PROVIDERS, validateVoxtralRate } from './tts-providers';
+import { getCheapestTtsModel, getTtsProviderSummaries } from '../tts-pricing-queries';
+import { TTS_PROVIDERS, validateInworldRate, validateVoxtralRate } from './tts-providers';
 import { TTS_SYSTEM_PROMPT } from './tts-system-prompt';
-import { carryForwardMissingTts, getLatestTtsPricing } from './tts-store';
+import { carryForwardMissingTts, getLatestTtsPricing, registryValidateCarriedTts } from './tts-store';
 
 const { query, findMany } = vi.hoisted(() => ({ query: vi.fn(), findMany: vi.fn() }));
 vi.mock('@/lib/prisma', () => ({
   prisma: { $queryRaw: query, ttsPricingSnapshot: { findMany } },
 }));
+
+it('checks the current Inworld character rate independently of the old price', () => {
+  const page = '$0.025 per thousand input characters Price cut: $35/M → $25/M';
+  const model = { modelId: 'replicate-inworld-realtime-tts-2', displayName: 'Inworld Realtime TTS 2', costPerMChars: 25 };
+  expect(TTS_PROVIDERS.replicate?.url).toBe('https://replicate.com/inworld/realtime-tts-2');
+  expect(() => validateInworldRate(page, [model])).not.toThrow();
+  for (const costPerMChars of [35, 0.025]) {
+    expect(() => validateInworldRate(page, [{ ...model, costPerMChars }])).toThrow();
+  }
+  expect(() => validateInworldRate('$25/M', [model])).toThrow();
+  expect(() => validateInworldRate(page, [model, model])).toThrow();
+});
+
+it('keeps Inworld 1.5 prices in history without renewing them', async () => {
+  const old = ['max', 'mini'].map((variant, index) => ({
+    modelId: 'replicate-inworld-tts-1.5-' + variant, provider: 'replicate',
+    costPerMChars: index ? 5 : 10, status: 'active', source: 'seed', createdAt: new Date(),
+  }));
+  query.mockResolvedValueOnce(old);
+  expect(await getLatestTtsPricing()).toMatchObject([
+    { status: 'deprecated', costPerMChars: 10 }, { status: 'deprecated', costPerMChars: 5 },
+  ]);
+  findMany.mockResolvedValueOnce(old).mockResolvedValueOnce([]);
+  expect(await carryForwardMissingTts()).toBe(0);
+  findMany.mockResolvedValueOnce(old);
+  expect(await registryValidateCarriedTts()).toEqual({ validated: 0, unvalidated: 0 });
+  const current = { ...old[0], modelId: 'replicate-inworld-realtime-tts-2', costPerMChars: 25 };
+  query.mockResolvedValueOnce([...old, current]).mockResolvedValueOnce([...old, current]);
+  expect(await getCheapestTtsModel('replicate')).toMatchObject({ modelId: current.modelId });
+  expect(await getTtsProviderSummaries()).toMatchObject([
+    { id: 'replicate', modelCount: 1, cheapestCostPerMChars: 25 },
+  ]);
+});
 
 it('requires a single Voxtral Mini TTS 3 rate in USD per million characters', () => {
   const source = '# Voxtral Mini TTS 3 Source: /models/voxtral-mini-tts-3-0 ' +
