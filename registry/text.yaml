@@ -459,7 +459,7 @@ models:
     outputPerMTok: 1.3889
     contextWindow: 262144
     maxOutputTokens: 65536
-    status: active
+    status: deprecated
     launchDate: "2025-09-23"
   - modelId: qwq-32b
     provider: qwen
@@ -468,5 +468,5 @@ models:
     outputPerMTok: 0.5556
     contextWindow: 131072
     maxOutputTokens: 8192
-    status: active
+    status: deprecated
     launchDate: "2025-03-05"
