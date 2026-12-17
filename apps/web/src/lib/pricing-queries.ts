@@ -30,6 +30,7 @@ export async function getProviderSummaries(): Promise<ProviderSummary[]> {
   >();
 
   for (const model of all) {
+    if (model.status === 'deprecated') continue;
     if (!providerMap.has(model.provider)) {
       const config = PRICING_PROVIDERS[model.provider];
       const displayName = config?.displayName ?? model.provider;
@@ -54,7 +55,7 @@ export async function compareModels(modelIds: string[]): Promise<ModelPricing[]>
 }
 
 export async function getCheapestModel(provider?: string, dateRange?: DateRange): Promise<ModelPricing | null> {
-  let all = await getLatestPricing(provider);
+  let all = (await getLatestPricing(provider)).filter((m) => m.status !== 'deprecated');
   if (dateRange?.after) all = all.filter((m) => m.launchDate && m.launchDate >= dateRange.after!);
   if (dateRange?.before) all = all.filter((m) => m.launchDate && m.launchDate <= dateRange.before!);
   if (all.length === 0) return null;

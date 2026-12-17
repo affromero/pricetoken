@@ -71,11 +71,11 @@ describe('avatar pricing sources', () => {
 });
 
 describe('PRICING_PROVIDERS', () => {
-  it('exports configs for all 8 providers', () => {
+  it('polls current text providers without the retired Qwen listings', () => {
     expect(Object.keys(PRICING_PROVIDERS)).toEqual(
-      expect.arrayContaining(['openai', 'anthropic', 'google', 'deepseek', 'xai', 'qwen', 'cohere', 'ai21'])
+      expect.arrayContaining(['openai', 'anthropic', 'google', 'deepseek', 'xai', 'cohere', 'ai21'])
     );
-    expect(Object.keys(PRICING_PROVIDERS)).toHaveLength(8);
+    expect(PRICING_PROVIDERS.qwen).toBeUndefined();
   });
 
   it('all URLs are valid HTTPS URLs', () => {

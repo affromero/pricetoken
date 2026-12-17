@@ -22,7 +22,6 @@ IMPORTANT — use these exact modelId values when extracting:
 - Google: gemini-4-carbon, gemini-4-neon, gemini-4-hydrogen, gemini-3.8-flash, gemini-2.5-pro, gemini-2.5-flash, gemini-2.0-flash, gemini-2.0-flash-lite, gemini-2.5-flash-lite, gemini-3.1-pro-preview, gemini-3.1-flash-lite-preview, gemini-3-flash-preview
 - DeepSeek: deepseek-flash, deepseek-v4-pro, deepseek-chat, deepseek-reasoner
 - xAI: grok-4.7, grok-4.20, grok-code-fast-1, grok-4, grok-4.1-fast, grok-3, grok-3-mini
-- Qwen: qwen3-max, qwq-32b
 - Cohere: command-r-plus, command-r
 - AI21: jamba-large-1.7, jamba-1.5-mini
 
@@ -35,7 +34,6 @@ PRICING NOTES:
 - Use standard uncached input and output rates. Exclude batch, flex, fast, priority and cache rates.
 - Only include models with explicit prices in the supplied text. The ID examples are not evidence.
 - For tiered pricing (e.g. different prices above/below 128K or 200K context), always use the BASE tier (lowest context) price.
-- For Qwen/Aliyun: prices are listed in Chinese Yuan (CNY). Convert to USD using rate 1 USD = 7.2 CNY.
 - If a model is listed as deprecated/sunset but still has pricing, include it with status "deprecated".
 
 Return ONLY the JSON array, no markdown or explanation.`;

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { ModelPricing } from 'pricetoken';
+import { getLatestPricing } from './fetcher/store';
 
 const mockPricing: ModelPricing[] = [
   {
@@ -78,6 +79,21 @@ import {
   compareModels,
   getCheapestModel,
 } from './pricing-queries';
+
+it('keeps retired models searchable without recommending them', async () => {
+  const retired = { ...mockPricing[0]!, modelId: 'qwen3-max', provider: 'qwen',
+    status: 'deprecated' as const, inputPerMTok: 0, outputPerMTok: 0 };
+  const results = [retired, ...mockPricing];
+  const latest = vi.mocked(getLatestPricing);
+  latest.mockResolvedValueOnce(results);
+  expect(await getModelPricing(retired.modelId)).toEqual(retired);
+  latest.mockResolvedValueOnce(results);
+  expect((await getProviderSummaries()).map((p) => p.id)).not.toContain('qwen');
+  latest.mockResolvedValueOnce([retired]);
+  expect(await getCheapestModel('qwen')).toBeNull();
+  latest.mockResolvedValueOnce(results);
+  expect((await getCheapestModel())?.modelId).not.toBe(retired.modelId);
+});
 
 describe('getCurrentPricing', () => {
   beforeEach(() => vi.clearAllMocks());

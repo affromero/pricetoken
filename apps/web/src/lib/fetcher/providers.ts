@@ -139,10 +139,6 @@ export const PRICING_PROVIDERS: Record<string, ProviderConfig> = {
     url: 'https://docs.grok.com/developers/models.md',
     displayName: 'xAI',
   },
-  qwen: {
-    url: 'https://help.aliyun.com/zh/model-studio/getting-started/models',
-    displayName: 'Qwen',
-  },
   cohere: {
     url: 'https://cohere.com/pricing',
     displayName: 'Cohere',

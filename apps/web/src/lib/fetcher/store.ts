@@ -6,6 +6,13 @@ import type { ExtractedModel } from './extractor';
 import type { VerifiedModel } from './verification-types';
 import { computeConfidenceScore, confidenceLevelFromScore, computeFreshness } from '@/lib/confidence';
 
+// Alibaba retired qwen3-max and QwQ Plus (our qwq-32b ID) on 2026-10-10.
+// https://help.aliyun.com/zh/model-studio/model-depreciation
+const retiredModels = new Set(
+  STATIC_PRICING.filter((m) => m.provider === 'qwen' && m.status === 'deprecated')
+    .map((m) => m.modelId)
+);
+
 const CARRY_GRACE_MS = 24 * 60 * 60 * 1000; // 1 day
 export const CARRY_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
@@ -154,7 +161,7 @@ export async function getLatestPricing(provider?: string): Promise<ModelPricing[
       contextWindow: s.contextWindow,
       maxOutputTokens: s.maxOutputTokens,
       source: s.source as ModelPricing['source'],
-      status: (s.status as ModelPricing['status']) ?? null,
+      status: retiredModels.has(s.modelId) ? 'deprecated' as const : (s.status as ModelPricing['status']) ?? null,
       confidence: level,
       confidenceScore: score,
       confidenceLevel: level,
@@ -291,7 +298,8 @@ export async function carryForwardMissing(): Promise<number> {
   });
   const todayIds = new Set(todayModels.map((m) => m.modelId));
 
-  const missing = allModels.map((m) => m.modelId).filter((id) => !todayIds.has(id));
+  const missing = allModels.map((m) => m.modelId)
+    .filter((id) => !todayIds.has(id) && !retiredModels.has(id));
   if (missing.length === 0) return 0;
 
   // For each missing model, copy its latest snapshot
@@ -352,7 +360,7 @@ export async function getKnownModelIds(): Promise<Set<string>> {
       select: { modelId: true },
     })
   ).map((r: { modelId: string }) => r.modelId);
-  return new Set([...staticIds, ...dbIds]);
+  return new Set([...staticIds, ...dbIds].filter((id) => !retiredModels.has(id)));
 }
 
 export async function getLastFetchRun(provider: string) {
@@ -396,6 +404,7 @@ export async function registryValidateCarried(): Promise<RegistryValidationResul
   const mismatchIds: string[] = [];
 
   for (const snap of carriedSnapshots) {
+    if (retiredModels.has(snap.modelId)) continue;
     const reg = registryByModel.get(snap.modelId);
     if (reg && reg.inputPerMTok === snap.inputPerMTok && reg.outputPerMTok === snap.outputPerMTok) {
       matchIds.push(snap.id);
