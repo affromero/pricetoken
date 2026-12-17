@@ -1,6 +1,7 @@
-# CLAUDE.md — PriceToken
+# PriceToken
 
-> **PriceToken** — The missing API for LLM pricing. Real-time pricing data scraped from providers, served via REST API, visualized on a website, and distributed as an npm package.
+PriceToken checks provider prices weekly. The website and REST API use stored snapshots.
+The TypeScript and Python SDKs also include generated static pricing data.
 
 ## Tech Stack
 
@@ -9,8 +10,8 @@
 | Frontend | Next.js 15+ (App Router), TypeScript, CSS Modules |
 | Database | PostgreSQL 16 + Prisma ORM |
 | Cache | Redis 7 (rate limiting + response caching) |
-| AI | Anthropic Claude (pricing extraction from provider pages) |
-| Hosting | Hetzner VPS (Docker Compose + Caddy) |
+| AI | Sidedoor with Claude Sonnet for scheduled extraction |
+| Hosting | ARM64 Docker Compose behind Caddy and Cloudflare Tunnel |
 
 ## Monorepo
 
@@ -19,19 +20,32 @@ Root `package.json` proxies to `@pricetoken/web`.
 
 ## Environment Variables
 
-All secrets via **Doppler** — NEVER use `.env` files. Project: `pricetoken`, config: `dev`.
-Scripts wrap with `doppler run --`.
+Use the existing Infisical commands in the root package scripts for development.
+Keep database credentials, Redis URLs and provider tokens out of files and logs.
+Check that the selected environment is dev before running a seed or schema command.
 
-Critical: `DATABASE_URL`, `REDIS_URL`, `ANTHROPIC_API_KEY`.
+## Production checks
+
+After CI passes, the deploy workflow publishes an ARM64 image tagged with the
+commit SHA. The host updater checks for new images every 15 minutes. Verify
+the running revision and digest against the workflow before reporting success.
+Keep the Sidedoor socket and token mount read-only and provider API keys empty
+in the running web container.
+
+Use `/api/health` to check the app, PostgreSQL and Redis. The text pricing
+endpoint has a shared rate limit. Reserve it for data and deployment checks.
+Review the latest weekly result for each category separately. If a provider
+fails, test its source in isolation and preserve the last verified prices.
+Keep the partial result visible until a verified refresh succeeds.
 
 ## Build Commands
 
 ```bash
-npm install                    # All workspaces
-docker-compose up -d           # PostgreSQL + Redis
+npm ci                         # All workspaces
+docker compose up -d           # PostgreSQL + Redis
 npx prisma db push --schema=apps/web/prisma/schema.prisma
 npx prisma generate --schema=apps/web/prisma/schema.prisma
-npm run dev                    # Web app on :3001 (wraps with doppler run)
+npm run dev                    # Web app on :3001 via Infisical
 npm run ci                     # lint + typecheck + test + build
 npm run seed                   # Seed DB from static pricing data
 npm run fetch-pricing          # Run pricing scraper
