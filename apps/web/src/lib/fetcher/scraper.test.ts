@@ -50,6 +50,33 @@ describe('stripHtml', () => {
 });
 
 describe('fetchPricingPage', () => {
+  it('checks both Pika API modes and excludes the shorter 5s tier', async () => {
+    const text = [
+      '- Model ID: `pika-2.5`',
+      '| `duration_s` | `5`, `10` | `5` |',
+      '- 1080p: $0.06 per second',
+      '- 1080p · 5s: $0.09 per second',
+    ].join('\n');
+    const image = text.replace('pika-2.5', 'pika/pika-2.5/image-to-video');
+    const config = VIDEO_PROVIDERS.pika!;
+    expect(config.requiresBrowser).toBeUndefined();
+    let imageDoc = image;
+    vi.stubGlobal('fetch', async (url: string) =>
+      new Response(url.endsWith('/image-to-video') ? imageDoc : text));
+    try {
+      expect(await fetchPricingPage(config.url)).toBe(
+        'pika-2.5-1080p text and image to video $0.06 per second for the maximum duration of 10 seconds'
+      );
+      for (imageDoc of [text, image + '\n' + image, image.replace('10', '15'),
+        image.replace('$0.06', '$0.07'), image.replace('per second', 'per minute'),
+        image.replace('1080p:', '720p:')]) {
+        await expect(fetchPricingPage(config.url)).rejects.toThrow('Pika');
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('isolates registered LTX text-to-video rates and rejects ambiguous tables', async () => {
     const page = [
       '## Text-to-Video',

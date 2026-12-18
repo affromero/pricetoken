@@ -178,7 +178,7 @@ describe('VIDEO_PROVIDERS', () => {
   });
 
   it('most video providers require browser scraping', () => {
-    const browserProviders = ['runway', 'pika', 'kling', 'minimax', 'seedance', 'fal', 'replicate'];
+    const browserProviders = ['runway', 'kling', 'minimax', 'seedance', 'fal', 'replicate'];
     for (const id of browserProviders) {
       expect(VIDEO_PROVIDERS[id]!.requiresBrowser).toBe(true);
     }

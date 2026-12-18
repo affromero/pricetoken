@@ -32,10 +32,8 @@ export const VIDEO_PROVIDERS: Record<string, ProviderConfig> = {
     browserOptions: { waitMs: 8000, scrollToBottom: true },
   },
   pika: {
-    url: 'https://pika.art/pricing',
+    url: 'https://dev.pika.art/llms/pika/pika-2.5/text-to-video',
     displayName: 'Pika',
-    requiresBrowser: true,
-    browserOptions: { waitMs: 8000, scrollToBottom: true },
   },
   kling: {
     url: 'https://kling.ai/dev/pricing',
