@@ -221,7 +221,15 @@ describe('fetchPricingPageWithBrowser', () => {
       'Kling O1 | No Reference Video Input | $0.084/s | $0.112/s',
     ].join('\n');
     vi.mocked(page.evaluate).mockResolvedValueOnce(undefined).mockResolvedValueOnce(rows);
-    await expect(fetchPricingPageWithBrowser(source.url, source.browserOptions)).resolves.toBe(rows);
+    const result = await fetchPricingPageWithBrowser(source.url, source.browserOptions);
+    expect(result).toContain(rows);
+    expect(result).toContain('kling-3.0-1080p and kling-v3-1080p');
+    expect(result).toContain('kling-v3-omni) maximum duration 15 seconds');
+    expect(result).toContain('kling-video-o1) maximum duration 10 seconds');
+    vi.mocked(page.evaluate).mockResolvedValueOnce(undefined)
+      .mockResolvedValueOnce('Price (1080p)\nKling 3.0 Turbo | $0.14/s');
+    await expect(fetchPricingPageWithBrowser(source.url, source.browserOptions))
+      .rejects.toThrow('Missing tracked Kling 1080p table');
   });
   it.each(['Kling $500', 'Kling $0.1/s 3 Units/s', 'Other $0.1/s'])(
     'rejects incomplete Kling balance tables containing %s', async rows => {
