@@ -36,7 +36,7 @@ export const VIDEO_PROVIDERS: Record<string, ProviderConfig> = {
     displayName: 'Pika',
   },
   kling: {
-    url: 'https://kling.ai/dev/pricing',
+    url: 'https://kling.ai/document-api/pricing/base/video',
     displayName: 'Kling',
     requiresBrowser: true,
     browserOptions: { klingBalance: true },

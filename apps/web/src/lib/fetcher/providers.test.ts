@@ -27,7 +27,7 @@ it('reads ElevenLabs music rates directly from API pricing', () => {
 
 it('uses the Kling API balance tables without consumer pricing sources', () => {
   const source = VIDEO_PROVIDERS.kling!;
-  expect(source.url).toBe('https://kling.ai/dev/pricing');
+  expect(source.url).toBe('https://kling.ai/document-api/pricing/base/video');
   expect(source.browserOptions?.klingBalance).toBe(true);
   expect(source.fallbackUrls).toBeUndefined();
 });

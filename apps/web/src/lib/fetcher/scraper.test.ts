@@ -210,12 +210,25 @@ describe('fetchPricingPageWithBrowser', () => {
     expect(blocked).toEqual(['image', 'media', 'font']);
     expect(allowed).toEqual(['script', 'xhr', 'fetch']);
   });
+  it('keeps the Kling resolution headings and older model rows for extraction', async () => {
+    const source = VIDEO_PROVIDERS.kling!;
+    const puppeteer = await import('puppeteer-core');
+    const page = await (await puppeteer.launch()).newPage();
+    const rows = [
+      'Model | Features | Price (720p) | Price (1080p)',
+      'Kling 3.0 | No Native Audio | $0.084/s | $0.112/s',
+      'Kling 3.0 Omni | No Reference Video Input x No Native Audio | $0.084/s | $0.112/s',
+      'Kling O1 | No Reference Video Input | $0.084/s | $0.112/s',
+    ].join('\n');
+    vi.mocked(page.evaluate).mockResolvedValueOnce(undefined).mockResolvedValueOnce(rows);
+    await expect(fetchPricingPageWithBrowser(source.url, source.browserOptions)).resolves.toBe(rows);
+  });
   it.each(['Kling $500', 'Kling $0.1/s 3 Units/s', 'Other $0.1/s'])(
     'rejects incomplete Kling balance tables containing %s', async rows => {
       const puppeteer = await import('puppeteer-core');
       const page = await (await puppeteer.launch()).newPage();
       vi.mocked(page.evaluate).mockResolvedValueOnce(undefined).mockResolvedValueOnce(rows);
-      await expect(fetchPricingPageWithBrowser('https://kling.ai/dev/pricing', { klingBalance: true }))
+      await expect(fetchPricingPageWithBrowser(VIDEO_PROVIDERS.kling!.url, { klingBalance: true }))
         .rejects.toThrow('Missing Kling USD video rates');
     }
   );
