@@ -4,6 +4,7 @@ import {
   fetchRunHistory,
   getKnownModelIds,
   getLatestPricing,
+  pendingCarries,
   registryValidateCarried,
 } from './store';
 
@@ -83,8 +84,27 @@ it('keeps historical Qwen rates and timestamps while retiring both listings', as
 it('does not renew or validate retired prices even when a carried row exists', async () => {
   findMany.mockResolvedValueOnce(retired).mockResolvedValueOnce([]);
   expect(await carryForwardMissing()).toBe(0);
-  findMany.mockResolvedValueOnce(retired);
+  findMany.mockResolvedValueOnce(retired.map(row => ({
+    ...row, provider: 'qwen', source: 'carried', createdAt: new Date(),
+  })));
   expect(await registryValidateCarried()).toEqual({ validated: 0, unvalidated: 0 });
+});
+
+it('requires a unique later verification for the same model and provider', () => {
+  const carry = { provider: 'vendor', modelId: 'model', source: 'carried', createdAt: new Date(10) };
+  const verified = { ...carry, source: 'verified', createdAt: new Date(20) };
+  const other = { ...carry, provider: 'elsewhere' };
+  const sibling = { ...carry, modelId: 'other' };
+  expect(pendingCarries([verified, other, carry, sibling])).toEqual([other, sibling]);
+  for (const conflict of [
+    verified,
+    { ...verified, source: 'flagged' },
+    { ...verified, source: 'admin', createdAt: new Date(30) },
+  ]) {
+    expect(pendingCarries([conflict, carry, verified])).toEqual([carry]);
+  }
+  expect(pendingCarries([carry, { ...verified, createdAt: new Date(10) }])).toEqual([carry]);
+  expect(pendingCarries([carry, { ...verified, createdAt: new Date(5) }])).toEqual([carry]);
 });
 
 it('excludes the retired aliases from extraction while retaining other IDs', async () => {

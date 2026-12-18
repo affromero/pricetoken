@@ -52,6 +52,8 @@ it('skips weekly collection, carry and validation for retired image IDs', async 
   for (const model of retired) expect(known.has(model.modelId)).toBe(false);
   findMany.mockResolvedValueOnce(retired).mockResolvedValueOnce([]);
   expect(await carryForwardMissingImages()).toBe(0);
-  findMany.mockResolvedValueOnce(retired);
+  findMany.mockResolvedValueOnce(retired.map(row => ({
+    ...row, source: 'carried', createdAt: new Date(),
+  })));
   expect(await registryValidateCarriedImages()).toEqual({ validated: 0, unvalidated: 0 });
 });

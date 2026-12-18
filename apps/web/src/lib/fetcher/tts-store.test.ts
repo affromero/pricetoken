@@ -21,6 +21,15 @@ it('checks the current Inworld character rate independently of the old price', (
   expect(() => validateInworldRate(page, [model, model])).toThrow();
 });
 
+it('leaves an earlier Azure carry untouched after a verified retry', async () => {
+  const row = { provider: 'azure', modelId: 'azure-tts-neural' };
+  findMany.mockResolvedValueOnce([
+    { ...row, id: 'retry', source: 'verified', costPerMChars: 15, createdAt: new Date(20) },
+    { ...row, id: 'prior', source: 'carried', costPerMChars: 12, createdAt: new Date(10) },
+  ]);
+  expect(await registryValidateCarriedTts()).toEqual({ validated: 0, unvalidated: 0 });
+});
+
 it('keeps Inworld 1.5 prices in history without renewing them', async () => {
   const old = ['max', 'mini'].map((variant, index) => ({
     modelId: 'replicate-inworld-tts-1.5-' + variant, provider: 'replicate',
@@ -32,7 +41,7 @@ it('keeps Inworld 1.5 prices in history without renewing them', async () => {
   ]);
   findMany.mockResolvedValueOnce(old).mockResolvedValueOnce([]);
   expect(await carryForwardMissingTts()).toBe(0);
-  findMany.mockResolvedValueOnce(old);
+  findMany.mockResolvedValueOnce(old.map(row => ({ ...row, source: 'carried' })));
   expect(await registryValidateCarriedTts()).toEqual({ validated: 0, unvalidated: 0 });
   const current = { ...old[0], modelId: 'replicate-inworld-realtime-tts-2', costPerMChars: 25 };
   query.mockResolvedValueOnce([...old, current]).mockResolvedValueOnce([...old, current]);

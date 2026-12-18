@@ -61,7 +61,7 @@ it('rejects a login page before extraction and leaves other sources intact', () 
 
 it('keeps a carried SunoAPI rate unverified even when it matches the seed', async () => {
   findMany.mockResolvedValueOnce([{ id: 'old', provider: 'sunoapi', modelId: 'sunoapi-suno-v4',
-    costPerMinute: 0.0075 }]);
+    costPerMinute: 0.0075, source: 'carried', createdAt: new Date() }]);
   expect(await registryValidateCarriedMusic()).toEqual({ validated: 0, unvalidated: 1 });
   expect(updateMany).toHaveBeenCalledWith({ where: { id: { in: ['old'] } }, data: { confidence: 'low' } });
 });
