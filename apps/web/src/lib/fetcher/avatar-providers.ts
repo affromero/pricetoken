@@ -1,4 +1,19 @@
 import type { ProviderConfig } from './providers';
+import type { ExtractedAvatarModel } from './avatar-extractor';
+import { isDeepStrictEqual } from 'node:util';
+
+// Verification votes are keyed by model ID. Two different rows cannot share a vote.
+export function distinctHeyGenModels(models: ExtractedAvatarModel[]): ExtractedAvatarModel[] {
+  const unique = new Map<string, ExtractedAvatarModel>();
+  for (const model of models) {
+    const prior = unique.get(model.modelId);
+    if (prior && !isDeepStrictEqual(prior, model)) {
+      throw new Error(`Conflicting HeyGen prices or metadata for ${model.modelId}`);
+    }
+    unique.set(model.modelId, model);
+  }
+  return [...unique.values()];
+}
 
 export const AVATAR_PROVIDERS: Record<string, ProviderConfig> = {
   heygen: {
