@@ -1,5 +1,5 @@
 import { hasVerifiedEquivalent } from './verified-equivalent';
-import { Prisma } from '@prisma/client';
+import { Prisma, type AvatarPricingSnapshot } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import type { AvatarModelPricing, AvatarModelHistory, AvatarPriceHistoryPoint } from 'pricetoken';
 import { STATIC_AVATAR_PRICING } from 'pricetoken';
@@ -292,6 +292,18 @@ export async function seedAvatarFromStatic(staticPricing: AvatarModelPricing[]):
   return created;
 }
 
+// The original FAL LTX seed omitted lipSync even though the registry included it.
+// Repair only new copies of that exact tier and require registry validation.
+function missingLtxLipSync(row: AvatarPricingSnapshot): boolean {
+  if (row.modelId !== 'fal-ltx2.3-a2v-1080p' || row.lipSync !== null ||
+      (row.source !== 'seed' && row.source !== 'admin')) return false;
+  const entry = STATIC_AVATAR_PRICING.find(model => model.modelId === row.modelId);
+  return entry?.lipSync === true && entry.provider === row.provider &&
+    entry.costPerMinute === row.costPerMinute && entry.avatarType === row.avatarType &&
+    entry.qualityMode === row.qualityMode && entry.resolution === row.resolution &&
+    entry.maxDuration === row.maxDuration && entry.status === row.status;
+}
+
 export async function carryForwardMissingAvatar(): Promise<number> {
   const today = new Date().toISOString().split('T')[0]!;
   const startOfDay = new Date(today + 'T00:00:00Z');
@@ -341,6 +353,7 @@ export async function carryForwardMissingAvatar(): Promise<number> {
     });
     if (!latest) continue;
 
+    const repair = missingLtxLipSync(latest);
     data.push({
       modelId: latest.modelId,
       provider: latest.provider,
@@ -350,8 +363,10 @@ export async function carryForwardMissingAvatar(): Promise<number> {
       resolution: latest.resolution,
       maxDuration: latest.maxDuration,
       qualityMode: latest.qualityMode,
-      lipSync: latest.lipSync,
-      source: carrySource(latest.source, latest.createdAt, original.source, original.createdAt),
+      lipSync: repair ? true : latest.lipSync,
+      source: repair ? 'carried' : carrySource(
+        latest.source, latest.createdAt, original.source, original.createdAt,
+      ),
       status: latest.status,
       confidence: latest.confidence,
       launchDate: latest.launchDate,

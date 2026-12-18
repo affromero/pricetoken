@@ -5,12 +5,45 @@ import {
   registryValidateCarriedAvatar, saveAvatarSnapshots, seedAvatarFromStatic,
 } from './avatar-store';
 
-const { query, findMany, updateMany } = vi.hoisted(() => ({
-  query: vi.fn(), findMany: vi.fn(), updateMany: vi.fn(),
+const { query, findMany, updateMany, findFirst, createMany } = vi.hoisted(() => ({
+  query: vi.fn(), findMany: vi.fn(), updateMany: vi.fn(), findFirst: vi.fn(), createMany: vi.fn(),
 }));
 vi.mock('@/lib/prisma', () => ({
-  prisma: { $queryRaw: query, avatarPricingSnapshot: { findMany, updateMany } },
+  prisma: { $queryRaw: query, avatarPricingSnapshot: { findMany, updateMany, findFirst, createMany } },
 }));
+
+const ltx = STATIC_AVATAR_PRICING.find(row => row.modelId === 'fal-ltx2.3-a2v-1080p')!;
+
+async function copyMissing(overrides: Partial<typeof ltx> = {}, source = 'admin') {
+  const old = Object.freeze({
+    ...ltx, lipSync: null, ...overrides, source, createdAt: new Date(Date.now() - 3_600_000),
+  });
+  findMany.mockResolvedValueOnce([old]).mockResolvedValueOnce([]);
+  findFirst.mockResolvedValueOnce(old).mockResolvedValueOnce(old);
+  createMany.mockResolvedValueOnce({ count: 1 });
+  expect(await carryForwardMissingAvatar()).toBe(1);
+  return createMany.mock.lastCall![0].data[0];
+}
+
+it.each(['admin', 'seed'])('restores missing FAL LTX metadata on a new %s copy before validation', async source => {
+  expect(await copyMissing({}, source)).toMatchObject({
+    modelId: ltx.modelId, lipSync: true, costPerMinute: 6, source: 'carried',
+  });
+});
+
+it('leaves conflicting, unrelated or unreviewed avatar metadata alone', async () => {
+  expect(await copyMissing({ lipSync: false })).toMatchObject({ lipSync: false });
+  for (const change of [
+    { modelId: 'unrelated' }, { provider: 'other' }, { maxDuration: 10 },
+    { resolution: '720p' }, { costPerMinute: 7 }, { qualityMode: 'premium' },
+    { avatarType: 'translation' }, { status: 'deprecated' },
+  ] as const) {
+    expect(await copyMissing(change)).toMatchObject({ lipSync: null });
+  }
+  for (const source of ['flagged', 'verified', 'carried']) {
+    expect(await copyMissing({}, source)).toMatchObject({ lipSync: null });
+  }
+});
 
 it('only promotes a carried rate for the same provider and avatar tier', async () => {
   const entry = STATIC_AVATAR_PRICING.find(row => row.modelId === 'heygen-translation-precision')!;
