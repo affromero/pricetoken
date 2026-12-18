@@ -6,6 +6,7 @@ import { STATIC_AVATAR_PRICING } from 'pricetoken';
 import type { ExtractedAvatarModel } from './avatar-extractor';
 import { carrySource, findOriginalSnapshot, pendingCarries, type RegistryValidationResult } from './store';
 import { computeConfidenceScore, confidenceLevelFromScore, computeFreshness } from '@/lib/confidence';
+import { hasStandaloneRate } from './avatar-providers';
 
 export async function saveAvatarSnapshots(
   provider: string,
@@ -14,6 +15,7 @@ export async function saveAvatarSnapshots(
   confidence: 'high' | 'low' = 'high',
   agentTotal?: number
 ): Promise<number> {
+  models = models.filter(hasStandaloneRate);
   if (models.length === 0) return 0;
 
   // Look up prior snapshots to carry forward metadata the extractor may omit
@@ -71,7 +73,8 @@ export async function registryValidateCarriedAvatar(): Promise<RegistryValidatio
       avatarType: true, qualityMode: true, lipSync: true,
     },
   });
-  const carriedSnapshots = pendingCarries(rows).filter(row => !hasVerifiedEquivalent(row, rows));
+  const carriedSnapshots = pendingCarries(rows).filter(hasStandaloneRate)
+    .filter(row => !hasVerifiedEquivalent(row, rows));
 
   if (carriedSnapshots.length === 0) return { validated: 0, unvalidated: 0 };
 
@@ -84,7 +87,9 @@ export async function registryValidateCarriedAvatar(): Promise<RegistryValidatio
 
   for (const snap of carriedSnapshots) {
     const reg = registryByModel.get(snap.modelId);
-    if (reg && reg.costPerMinute === snap.costPerMinute) {
+    if (reg && reg.provider === snap.provider && reg.costPerMinute === snap.costPerMinute &&
+        reg.avatarType === snap.avatarType && reg.resolution === snap.resolution &&
+        reg.qualityMode === snap.qualityMode && reg.lipSync === snap.lipSync) {
       matchIds.push(snap.id);
     } else {
       mismatchIds.push(snap.id);
@@ -145,7 +150,7 @@ export async function getLatestAvatarPricing(provider?: string): Promise<AvatarM
     ORDER BY "modelId", "createdAt" DESC
   `);
 
-  return snapshots.map((s) => {
+  return snapshots.filter(hasStandaloneRate).map((s) => {
     const score = computeConfidenceScore({
       source: s.source,
       createdAt: s.createdAt,
@@ -234,6 +239,7 @@ export async function getAvatarPriceHistory(
 }
 
 export async function seedAvatarFromStatic(staticPricing: AvatarModelPricing[]): Promise<number> {
+  staticPricing = staticPricing.filter(hasStandaloneRate);
   const existingIds = (
     await prisma.avatarPricingSnapshot.findMany({
       select: { modelId: true },
@@ -298,7 +304,8 @@ export async function carryForwardMissingAvatar(): Promise<number> {
   });
   const todayIds = new Set(todayModels.map((m) => m.modelId));
 
-  const missing = allModels.map((m) => m.modelId).filter((id) => !todayIds.has(id));
+  const missing = allModels.filter(hasStandaloneRate).map((m) => m.modelId)
+    .filter((id) => !todayIds.has(id));
   if (missing.length === 0) return 0;
 
   const data: Array<{

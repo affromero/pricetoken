@@ -156,7 +156,7 @@ models:
   - modelId: heygen-translation-precision
     provider: heygen
     displayName: HeyGen Video Translation (Precision)
-    costPerMinute: 6
+    costPerMinute: 1.5
     avatarType: translation
     resolution: 1080p
     maxDuration: 1800
@@ -164,26 +164,26 @@ models:
     lipSync: true
     status: active
     launchDate: "2025-11-17"
-  - modelId: heygen-translation-proofread
+  - modelId: heygen-translation-speed-audio-only
     provider: heygen
-    displayName: HeyGen Video Translation (Proofread)
-    costPerMinute: 0.498
+    displayName: HeyGen Video Translation (Speed Audio Only)
+    costPerMinute: 0.57
     avatarType: translation
     resolution: 1080p
     maxDuration: 1800
     qualityMode: standard
     lipSync: false
     status: active
-    launchDate: "2024-08-01"
-  - modelId: heygen-translation-speed
+    launchDate: "2025-11-17"
+  - modelId: heygen-translation-speed-lip-sync
     provider: heygen
-    displayName: HeyGen Video Translation (Speed)
-    costPerMinute: 3
+    displayName: HeyGen Video Translation (Speed Lip Sync)
+    costPerMinute: 0.81
     avatarType: translation
     resolution: 1080p
     maxDuration: 1800
     qualityMode: standard
-    lipSync: false
+    lipSync: true
     status: active
     launchDate: "2025-11-17"
   - modelId: replicate-dreamactor-m2

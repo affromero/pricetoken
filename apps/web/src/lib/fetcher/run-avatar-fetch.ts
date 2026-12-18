@@ -1,5 +1,5 @@
 import { STATIC_AVATAR_PRICING } from 'pricetoken';
-import { AVATAR_PROVIDERS } from './avatar-providers';
+import { AVATAR_PROVIDERS, distinctHeyGenModels } from './avatar-providers';
 import { fetchPricingPage, fetchPricingPageWithBrowser } from './scraper';
 import { extractAvatarPricing } from './avatar-extractor';
 import {
@@ -86,6 +86,8 @@ export async function runAvatarFetch(): Promise<AvatarFetchResult> {
         await history.failure('no avatar models extracted');
         continue;
       }
+
+      if (providerId === 'heygen') extraction.models = distinctHeyGenModels(extraction.models);
 
       // Sanity check — reject obviously wrong prices before verification
       const saneModels = extraction.models.filter((m) => {

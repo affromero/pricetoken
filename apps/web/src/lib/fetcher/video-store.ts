@@ -6,6 +6,10 @@ import type { ExtractedVideoModel } from './video-extractor';
 import { carrySource, findOriginalSnapshot, pendingCarries, type RegistryValidationResult } from './store';
 import { computeConfidenceScore, confidenceLevelFromScore, computeFreshness } from '@/lib/confidence';
 
+function currentVideo(model: { modelId: string }): boolean {
+  return !model.modelId.startsWith('luma-');
+}
+
 // Retire exact registry IDs so independent reseller listings keep their own status.
 const retiredModels = new Set(
   STATIC_VIDEO_PRICING.filter((m) => m.status === 'deprecated')
@@ -19,6 +23,7 @@ export async function saveVideoSnapshots(
   confidence: 'high' | 'low' = 'high',
   agentTotal?: number
 ): Promise<number> {
+  models = models.filter(currentVideo);
   if (models.length === 0) return 0;
   const retired = models.find((m) => retiredModels.has(m.modelId));
   if (retired) throw new Error(`Cannot renew retired video model ${retired.modelId}`);
@@ -95,7 +100,7 @@ export async function getLatestVideoPricing(provider?: string): Promise<VideoMod
     ORDER BY "modelId", "createdAt" DESC
   `);
 
-  return snapshots.map((s) => {
+  return snapshots.filter(currentVideo).map((s) => {
     const score = computeConfidenceScore({
       source: s.source,
       createdAt: s.createdAt,
@@ -190,7 +195,7 @@ export async function seedVideoFromStatic(staticPricing: VideoModelPricing[]): P
     })
   ).map((r: { modelId: string }) => r.modelId);
 
-  const current = staticPricing.filter((m) => m.status !== 'deprecated' && !retiredModels.has(m.modelId));
+  const current = staticPricing.filter((m) => currentVideo(m) && m.status !== 'deprecated' && !retiredModels.has(m.modelId));
   const missing = current.filter((m) => !existingIds.includes(m.modelId));
   let created = 0;
 
@@ -247,7 +252,7 @@ export async function carryForwardMissingVideo(): Promise<number> {
   });
   const todayIds = new Set(todayModels.map((m) => m.modelId));
 
-  const missing = allModels.map((m) => m.modelId)
+  const missing = allModels.filter(currentVideo).map((m) => m.modelId)
     .filter((id) => !todayIds.has(id) && !retiredModels.has(id));
   if (missing.length === 0) return 0;
 
@@ -306,7 +311,7 @@ export async function registryValidateCarriedVideo(): Promise<RegistryValidation
   const carriedSnapshots = pendingCarries(await prisma.videoPricingSnapshot.findMany({
     where: { createdAt: { gte: startOfDay, lt: new Date(startOfDay.getTime() + 86_400_000) } },
     select: { id: true, provider: true, modelId: true, source: true, createdAt: true, costPerMinute: true },
-  }));
+  })).filter(currentVideo);
 
   if (carriedSnapshots.length === 0) return { validated: 0, unvalidated: 0 };
 
@@ -352,5 +357,5 @@ export async function getKnownVideoModelIds(): Promise<Set<string>> {
       select: { modelId: true },
     })
   ).map((r: { modelId: string }) => r.modelId);
-  return new Set([...staticIds, ...dbIds]);
+  return new Set([...staticIds, ...dbIds].filter(modelId => currentVideo({ modelId })));
 }

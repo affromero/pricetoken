@@ -1,4 +1,29 @@
 import type { ProviderConfig } from './providers';
+import type { ExtractedAvatarModel } from './avatar-extractor';
+import { isDeepStrictEqual } from 'node:util';
+
+export function hasStandaloneRate(model: { modelId: string }): boolean {
+  return model.modelId !== 'heygen-translation-proofread' &&
+    model.modelId !== 'heygen-translation-speed';
+}
+
+// Verification votes are keyed by model ID. Two different rows cannot share a vote.
+export function distinctHeyGenModels(models: ExtractedAvatarModel[]): ExtractedAvatarModel[] {
+  const unique = new Map<string, ExtractedAvatarModel>();
+  for (const model of models) {
+    if (!hasStandaloneRate(model)) continue;
+    if ((model.modelId === 'heygen-translation-speed-audio-only' && model.lipSync !== false) ||
+        (model.modelId === 'heygen-translation-speed-lip-sync' && model.lipSync !== true)) {
+      throw new Error(`Invalid lip sync for ${model.modelId}`);
+    }
+    const prior = unique.get(model.modelId);
+    if (prior && !isDeepStrictEqual(prior, model)) {
+      throw new Error(`Conflicting HeyGen prices or metadata for ${model.modelId}`);
+    }
+    unique.set(model.modelId, model);
+  }
+  return [...unique.values()];
+}
 
 export const AVATAR_PROVIDERS: Record<string, ProviderConfig> = {
   heygen: {

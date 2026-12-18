@@ -1,10 +1,25 @@
 import { describe, it, expect } from 'vitest';
 import { PRICING_PROVIDERS, VIDEO_PROVIDERS } from './providers';
-import { AVATAR_PROVIDERS } from './avatar-providers';
+import { AVATAR_PROVIDERS, distinctHeyGenModels } from './avatar-providers';
 import { IMAGE_PRICING_PROVIDERS } from './image-providers';
 import { STT_PROVIDERS } from './stt-providers';
 import { TTS_PROVIDERS } from './tts-providers';
 import { MUSIC_PROVIDERS } from './music-providers';
+
+it('prevents conflicting HeyGen Speed tiers from sharing a verification vote', () => {
+  const audio = {
+    modelId: 'heygen-translation-speed-audio-only', displayName: 'Speed', costPerMinute: 0.57, lipSync: false,
+  };
+  const synced = { ...audio, lipSync: true, costPerMinute: 0.81 };
+  const separate = { ...synced, modelId: 'heygen-translation-speed-lip-sync' };
+  expect(distinctHeyGenModels([audio, { ...audio }, separate])).toEqual([audio, separate]);
+  expect(distinctHeyGenModels([{ ...audio, modelId: 'heygen-translation-speed' }])).toEqual([]);
+  expect(() => distinctHeyGenModels([{ ...separate, lipSync: false }])).toThrow(/lip sync/);
+  for (const conflict of [synced, { ...audio, lipSync: true }, { ...audio, costPerMinute: 0.81 }]) {
+    expect(() => distinctHeyGenModels([audio, conflict])).toThrow(/heygen-translation-speed/);
+    expect(() => distinctHeyGenModels([conflict, audio])).toThrow(/heygen-translation-speed/);
+  }
+});
 
 it('reads rendered Replicate video rates for both Seedance tiers and Wan resolutions', () => {
   const source = VIDEO_PROVIDERS.replicate!;
@@ -159,7 +174,7 @@ describe('PRICING_PROVIDERS', () => {
 describe('VIDEO_PROVIDERS', () => {
   it('only fetches current video providers', () => {
     expect(Object.keys(VIDEO_PROVIDERS)).toEqual(
-      expect.arrayContaining(['runway', 'pika', 'kling', 'luma', 'minimax', 'seedance', 'fal', 'ltx', 'xai', 'replicate'])
+      expect.arrayContaining(['runway', 'pika', 'kling', 'minimax', 'seedance', 'fal', 'ltx', 'xai', 'replicate'])
     );
     expect(VIDEO_PROVIDERS.veo).toBeUndefined();
     expect(VIDEO_PROVIDERS.sora).toBeUndefined();
@@ -184,8 +199,8 @@ describe('VIDEO_PROVIDERS', () => {
     }
   });
 
-  it('luma does not require browser scraping', () => {
-    expect(VIDEO_PROVIDERS.luma!.requiresBrowser).toBeUndefined();
+  it('excludes historical Luma from live scraping', () => {
+    expect(VIDEO_PROVIDERS.luma).toBeUndefined();
   });
 
   it('uses the pay-go pricing URL for MiniMax', () => {

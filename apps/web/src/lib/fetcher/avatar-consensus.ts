@@ -48,14 +48,11 @@ function countVotes(
   let rejections = 0;
 
   for (const agent of agentResults) {
-    const verdict = agent.verdicts.find((v) => v.modelId === modelId);
-    if (verdict) {
-      if (verdict.approved) {
-        approvals++;
-      } else {
-        rejections++;
-      }
-    }
+    const votes = agent.verdicts.filter((v) => v.modelId === modelId);
+    if (!votes.length) continue;
+    // A reviewer gets one vote. A conflicting response cannot approve a price.
+    if (votes.every((v) => v.approved)) approvals++;
+    else rejections++;
   }
 
   return { approvals, rejections };

@@ -163,23 +163,6 @@ export const VIDEO_CORRECTIONS: VideoCorrection[] = [
   },
 
   // =========================================================================
-  // Luma Ray 3.14
-  // =========================================================================
-  {
-    modelId: 'luma-ray-3.14-1080p',
-    provider: 'luma',
-    displayName: 'Luma Ray 3.14 1080p',
-    costPerMinute: 3.0,
-    inputType: 'text,image',
-    resolution: '1080p',
-    maxDuration: 18,
-    qualityMode: 'standard',
-    status: 'active',
-    launchDate: '2026-01-26',
-    reason: 'inputType curation',
-  },
-
-  // =========================================================================
   // Pika 2.5
   // =========================================================================
   {
