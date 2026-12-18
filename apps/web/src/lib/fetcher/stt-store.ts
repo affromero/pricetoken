@@ -1,3 +1,4 @@
+import { hasVerifiedEquivalent } from './verified-equivalent';
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import type { SttModelPricing, SttModelHistory, SttPriceHistoryPoint } from 'pricetoken';
@@ -280,10 +281,14 @@ export async function carryForwardMissingStt(): Promise<number> {
 export async function registryValidateCarriedStt(): Promise<RegistryValidationResult> {
   const startOfDay = new Date(new Date().toISOString().split('T')[0] + 'T00:00:00Z');
 
-  const carriedSnapshots = pendingCarries(await prisma.sttPricingSnapshot.findMany({
+  const rows = await prisma.sttPricingSnapshot.findMany({
     where: { createdAt: { gte: startOfDay, lt: new Date(startOfDay.getTime() + 86_400_000) } },
-    select: { id: true, provider: true, modelId: true, source: true, createdAt: true, costPerMinute: true },
-  }));
+    select: {
+      id: true, provider: true, modelId: true, source: true, createdAt: true,
+      costPerMinute: true, agentTotal: true, sttType: true,
+    },
+  });
+  const carriedSnapshots = pendingCarries(rows).filter(row => !hasVerifiedEquivalent(row, rows));
 
   if (carriedSnapshots.length === 0) return { validated: 0, unvalidated: 0 };
 
