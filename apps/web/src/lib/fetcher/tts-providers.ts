@@ -22,6 +22,24 @@ export function validateInworldRate(page: string, models: ExtractedTtsModel[]): 
   }
 }
 
+export function validateCartesiaRates(page: string, models: ExtractedTtsModel[]): void {
+  const text = page.replace(/\s+/g, ' ');
+  const tiers = ['Pro', 'Startup', 'Scale'];
+  if (!/\bSonic-3\.6\b/i.test(text) || !/Sonic text-to-speech: 1 credit per character\b/i.test(text) ||
+      models.length !== tiers.length) {
+    throw new Error('Expected Sonic 3.6 character billing and three overage tiers');
+  }
+  const rates = [...text.matchAll(/\b(Pro|Startup|Scale): \$(\d+(?:\.\d+)?) per 1M credits\b/g)];
+  for (const tier of tiers) {
+    const matches = rates.filter(rate => rate[1] === tier);
+    const price = Number(matches[0]?.[2]);
+    const model = models.find(row => row.modelId === 'cartesia-sonic-3-6-' + tier.toLowerCase());
+    if (matches.length !== 1 || !(price > 0) || model?.costPerMChars !== price) {
+      throw new Error(`Cartesia ${tier} extraction differs from the published overage rate`);
+    }
+  }
+}
+
 export const TTS_PROVIDERS: Record<string, ProviderConfig> = {
   openai: {
     url: 'https://developers.openai.com/api/docs/models/tts-1',
@@ -75,14 +93,7 @@ export const TTS_PROVIDERS: Record<string, ProviderConfig> = {
     url: 'https://cartesia.ai/pricing',
     displayName: 'Cartesia',
     requiresBrowser: true,
-    fallbackUrls: ['https://docs.cartesia.ai/build-with-cartesia/pricing'],
     browserOptions: { waitMs: 8000, scrollToBottom: true },
-    staticFallbackText: [
-      'Cartesia TTS API Pricing (from docs.cartesia.ai):',
-      'Sonic-3: $0.029875 per 1,000 characters ($29.875 per 1,000,000 characters). Neural voice model, 42 languages supported.',
-      'Sonic-Turbo: $0.029875 per 1,000 characters ($29.875 per 1,000,000 characters). Low-latency neural voice model.',
-      'Both models are active and generally available.',
-    ].join('\n'),
   },
   mistral: {
     url: 'https://docs.mistral.ai/llms/models/voxtral-mini-tts-3-0/llms.txt',

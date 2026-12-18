@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { getCheapestTtsModel, getTtsProviderSummaries } from '../tts-pricing-queries';
-import { TTS_PROVIDERS, validateInworldRate, validateVoxtralRate } from './tts-providers';
+import { TTS_PROVIDERS, validateCartesiaRates, validateInworldRate, validateVoxtralRate } from './tts-providers';
 import { TTS_SYSTEM_PROMPT } from './tts-system-prompt';
 import { carryForwardMissingTts, getLatestTtsPricing, registryValidateCarriedTts } from './tts-store';
 
@@ -10,6 +10,24 @@ const { query, findMany, updateMany } = vi.hoisted(() => ({
 vi.mock('@/lib/prisma', () => ({
   prisma: { $queryRaw: query, ttsPricingSnapshot: { findMany, updateMany } },
 }));
+
+it('requires three explicit Cartesia overage prices and one credit per character', () => {
+  const page = 'Sonic-3.6 Sonic text-to-speech: 1 credit per character. ' +
+    'Pro: $65 per 1M credits Startup: $45 per 1M credits Scale: $38 per 1M credits';
+  const rows = ['pro', 'startup', 'scale'].map((tier, i) => ({
+    modelId: 'cartesia-sonic-3-6-' + tier, displayName: tier, costPerMChars: [65, 45, 38][i]!,
+  }));
+  expect(TTS_PROVIDERS.cartesia?.staticFallbackText).toBeUndefined();
+  for (const row of rows) expect(TTS_SYSTEM_PROMPT).toContain(row.modelId);
+  expect(() => validateCartesiaRates(page, rows)).not.toThrow();
+  for (const invalid of [page.replace('1 credit', '2 credits'), page.replace('Scale:', ''),
+    page + ' Pro: $65 per 1M credits', page.replace('$65', '$45').replace('Startup: $45', 'Startup: $65')]) {
+    expect(() => validateCartesiaRates(invalid, rows)).toThrow();
+  }
+  expect(() => validateCartesiaRates(page, rows.slice(1))).toThrow();
+  expect(() => validateCartesiaRates(page, [rows[0]!, rows[0]!, rows[2]!])).toThrow();
+  expect(() => validateCartesiaRates(page, rows.map(row => ({ ...row, costPerMChars: 37.38 })))).toThrow();
+});
 
 it('checks Flux TTS default and plan rates per million input characters', async () => {
   const rows = [
