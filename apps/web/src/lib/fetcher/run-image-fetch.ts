@@ -8,7 +8,7 @@ import {
   registryValidateCarriedImages,
   getKnownImageModelIds,
 } from './image-store';
-import { saveFetchRun, getLastFetchRun, type FetchWarning } from './store';
+import { fetchRunHistory, type FetchWarning } from './store';
 import { imageCrossVerify } from './image-cross-verify';
 import { checkImagePriorConsistency } from './image-prior-check';
 import { buildImageConsensus } from './image-consensus';
@@ -43,10 +43,10 @@ export async function runImagePricingFetch(options: FetchOptions = {}): Promise<
   const startOfDay = new Date(new Date().toISOString().split('T')[0] + 'T00:00:00Z');
 
   for (const [providerId, config] of Object.entries(IMAGE_PRICING_PROVIDERS)) {
-    const logProvider = `image:${providerId}`;
+    const history = fetchRunHistory('image', providerId);
     try {
       // Skip providers that already have a successful run today
-      const todayRun = await getLastFetchRun(logProvider);
+      const todayRun = await history.latest();
       if (todayRun && todayRun.createdAt >= startOfDay && !todayRun.error && todayRun.totalExtracted > 0) {
         if (options.retryFlagged) {
           const flaggedCount = await prisma.imagePricingSnapshot.count({
@@ -114,7 +114,7 @@ export async function runImagePricingFetch(options: FetchOptions = {}): Promise<
 
       if (extraction.models.length === 0) {
         errors.push(`${config.displayName}: no image models extracted`);
-        await saveFetchRun(logProvider, [], [], [], 0, 'no image models extracted');
+        await history.failure('no image models extracted');
         continue;
       }
 
@@ -138,7 +138,7 @@ export async function runImagePricingFetch(options: FetchOptions = {}): Promise<
 
       if (knownModels.length === 0) {
         errors.push(`${config.displayName}: no known image models extracted`);
-        await saveFetchRun(logProvider, [], [], [], 0, 'no known image models extracted');
+        await history.failure('no known image models extracted');
         continue;
       }
 
@@ -149,7 +149,7 @@ export async function runImagePricingFetch(options: FetchOptions = {}): Promise<
           console.warn(`Sanity check failed for ${m.modelId}: ${check.reason}`);
           warnings.push({
             type: 'sanity_check_failed',
-            provider: logProvider,
+            provider: history.provider,
             modelIds: [m.modelId],
             message: check.reason!,
           });
@@ -159,7 +159,7 @@ export async function runImagePricingFetch(options: FetchOptions = {}): Promise<
 
       if (saneModels.length === 0) {
         errors.push(`${config.displayName}: all models failed sanity checks`);
-        await saveFetchRun(logProvider, [], [], [], 0, 'all models failed sanity checks');
+        await history.failure('all models failed sanity checks');
         continue;
       }
 
@@ -173,6 +173,7 @@ export async function runImagePricingFetch(options: FetchOptions = {}): Promise<
 
       if (consensus.approved.length > 0) {
         const saved = await saveImageSnapshots(providerId, consensus.approved, 'verified', 'high', agentResults.length);
+        history.record(consensus.approved);
         totalModels += saved;
         console.log(`${config.displayName}: saved ${saved} verified image models`);
       }
@@ -186,6 +187,7 @@ export async function runImagePricingFetch(options: FetchOptions = {}): Promise<
 
         if (retryConsensus.approved.length > 0) {
           const saved = await saveImageSnapshots(providerId, retryConsensus.approved, 'verified', 'low', retryAgentResults.length);
+          history.record(retryConsensus.approved);
           totalModels += saved;
           console.log(`${config.displayName}: ${saved} flagged image model(s) passed area chair review (low confidence)`);
         }
@@ -214,6 +216,7 @@ export async function runImagePricingFetch(options: FetchOptions = {}): Promise<
 
               if (arbConsensus.approved.length > 0) {
                 const saved = await saveImageSnapshots(providerId, arbConsensus.approved, 'verified', 'low', 1);
+                history.record(arbConsensus.approved);
                 totalModels += saved;
                 console.log(`${config.displayName}: ${saved} image model(s) approved by general chair`);
               }
@@ -248,28 +251,23 @@ export async function runImagePricingFetch(options: FetchOptions = {}): Promise<
         }
       }
 
-      const currentModelIds = consensus.approved.map((m) => m.modelId);
-      const lastRun = await getLastFetchRun(logProvider);
-      const previousModelIds = lastRun?.modelsFound ?? [];
-
-      const missing = previousModelIds.filter((id: string) => !currentModelIds.includes(id));
-      const newModels = currentModelIds.filter((id: string) => !previousModelIds.includes(id));
+      const { missing, newModels } = await history.changes();
 
       if (missing.length > 0) {
         warnings.push({
           type: 'models_missing',
-          provider: logProvider,
+          provider: history.provider,
           modelIds: missing,
           message: `${missing.length} image model(s) missing from ${config.displayName}: ${missing.join(', ')}`,
         });
       }
 
-      await saveFetchRun(logProvider, currentModelIds, missing, newModels, consensus.approved.length);
+      await history.success(missing, newModels);
     } catch (err) {
       const message = err instanceof Error ? err.message : JSON.stringify(err) ?? String(err);
       errors.push(`${config.displayName}: ${message}`);
       console.error(`Error fetching image pricing for ${config.displayName}:`, message);
-      await saveFetchRun(logProvider, [], [], [], 0, message).catch(() => {});
+      await history.failure(message).catch(() => {});
     }
   }
 

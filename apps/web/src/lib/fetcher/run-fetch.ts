@@ -4,8 +4,7 @@ import { extractKnownPricing } from './extractor';
 import {
   saveSnapshots,
   seedFromStatic,
-  getLastFetchRun,
-  saveFetchRun,
+  fetchRunHistory,
   carryForwardMissing,
   registryValidateCarried,
   getKnownModelIds,
@@ -51,9 +50,10 @@ export async function runPricingFetch(options: FetchOptions = {}): Promise<Fetch
   const startOfDay = new Date(new Date().toISOString().split('T')[0] + 'T00:00:00Z');
 
   for (const [providerId, config] of Object.entries(PRICING_PROVIDERS)) {
+    const history = fetchRunHistory('text', providerId);
     try {
       // Skip providers that already have a successful run today
-      const todayRun = await getLastFetchRun(providerId);
+      const todayRun = await history.latest();
       if (todayRun && todayRun.createdAt >= startOfDay && !todayRun.error && todayRun.totalExtracted > 0) {
         if (options.retryFlagged) {
           const flaggedCount = await prisma.modelPricingSnapshot.count({
@@ -83,7 +83,7 @@ export async function runPricingFetch(options: FetchOptions = {}): Promise<Fetch
 
       if (knownModels.length === 0) {
         errors.push(`${config.displayName}: no known models extracted`);
-        await saveFetchRun(providerId, [], [], [], 0, 'no known models extracted');
+        await history.failure('no known models extracted');
         continue;
       }
 
@@ -104,7 +104,7 @@ export async function runPricingFetch(options: FetchOptions = {}): Promise<Fetch
 
       if (saneModels.length === 0) {
         errors.push(`${config.displayName}: all models failed sanity checks`);
-        await saveFetchRun(providerId, [], [], [], 0, 'all models failed sanity checks');
+        await history.failure('all models failed sanity checks');
         continue;
       }
 
@@ -122,6 +122,7 @@ export async function runPricingFetch(options: FetchOptions = {}): Promise<Fetch
       // Save only approved models with 'verified' source
       if (consensus.approved.length > 0) {
         const saved = await saveSnapshots(providerId, consensus.approved, 'verified', 'high', agentResults.length);
+        history.record(consensus.approved);
         totalModels += saved;
         console.log(`${config.displayName}: saved ${saved} verified models`);
       }
@@ -135,6 +136,7 @@ export async function runPricingFetch(options: FetchOptions = {}): Promise<Fetch
 
         if (retryConsensus.approved.length > 0) {
           const saved = await saveSnapshots(providerId, retryConsensus.approved, 'verified', 'low', retryAgentResults.length);
+          history.record(retryConsensus.approved);
           totalModels += saved;
           console.log(`${config.displayName}: ${saved} flagged model(s) passed area chair review (low confidence)`);
         }
@@ -163,6 +165,7 @@ export async function runPricingFetch(options: FetchOptions = {}): Promise<Fetch
 
               if (arbConsensus.approved.length > 0) {
                 const saved = await saveSnapshots(providerId, arbConsensus.approved, 'verified', 'low', 1);
+                history.record(arbConsensus.approved);
                 totalModels += saved;
                 console.log(`${config.displayName}: ${saved} model(s) approved by general chair`);
               }
@@ -199,12 +202,7 @@ export async function runPricingFetch(options: FetchOptions = {}): Promise<Fetch
       }
 
       // Detect missing and new models by comparing with previous run
-      const currentModelIds = consensus.approved.map((m) => m.modelId);
-      const lastRun = await getLastFetchRun(providerId);
-      const previousModelIds = lastRun?.modelsFound ?? [];
-
-      const missing = previousModelIds.filter((id: string) => !currentModelIds.includes(id));
-      const newModels = currentModelIds.filter((id: string) => !previousModelIds.includes(id));
+      const { missing, newModels } = await history.changes();
 
       if (missing.length > 0 && config.fallbackUrls?.length) {
         console.log(`Attempting fallback for ${missing.length} missing ${config.displayName} model(s)...`);
@@ -231,12 +229,12 @@ export async function runPricingFetch(options: FetchOptions = {}): Promise<Fetch
         });
       }
 
-      await saveFetchRun(providerId, currentModelIds, missing, newModels, consensus.approved.length);
+      await history.success(missing, newModels);
     } catch (err) {
       const message = err instanceof Error ? err.message : JSON.stringify(err) ?? String(err);
       errors.push(`${config.displayName}: ${message}`);
       console.error(`Error fetching ${config.displayName}:`, message);
-      await saveFetchRun(providerId, [], [], [], 0, message).catch(() => {});
+      await history.failure(message).catch(() => {});
     }
   }
 

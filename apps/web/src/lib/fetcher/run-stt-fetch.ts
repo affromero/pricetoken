@@ -8,7 +8,7 @@ import {
   carryForwardMissingStt,
   registryValidateCarriedStt,
 } from './stt-store';
-import { getLastFetchRun, saveFetchRun, type FetchWarning } from './store';
+import { fetchRunHistory, type FetchWarning } from './store';
 import { sttCrossVerify } from './stt-cross-verify';
 import { checkSttPriorConsistency } from './stt-prior-check';
 import { buildSttConsensus } from './stt-consensus';
@@ -37,6 +37,7 @@ export async function runSttFetch(): Promise<SttFetchResult> {
   const verificationResults = new Map<string, SttVerificationResult>();
 
   for (const [providerId, config] of Object.entries(STT_PROVIDERS)) {
+    const history = fetchRunHistory('stt', providerId);
     try {
       console.log(`Fetching STT pricing for ${config.displayName}...`);
       let pageText = config.requiresBrowser
@@ -82,7 +83,7 @@ export async function runSttFetch(): Promise<SttFetchResult> {
 
       if (extraction.models.length === 0) {
         errors.push(`${config.displayName}: no STT models extracted`);
-        await saveFetchRun(providerId, [], [], [], 0, 'no STT models extracted');
+        await history.failure('no STT models extracted');
         continue;
       }
 
@@ -103,7 +104,7 @@ export async function runSttFetch(): Promise<SttFetchResult> {
 
       if (saneModels.length === 0) {
         errors.push(`${config.displayName}: all STT models failed sanity checks`);
-        await saveFetchRun(providerId, [], [], [], 0, 'all STT models failed sanity checks');
+        await history.failure('all STT models failed sanity checks');
         continue;
       }
 
@@ -117,6 +118,7 @@ export async function runSttFetch(): Promise<SttFetchResult> {
 
       if (consensus.approved.length > 0) {
         const saved = await saveSttSnapshots(providerId, consensus.approved, 'verified', 'high', agentResults.length);
+        history.record(consensus.approved);
         totalModels += saved;
         console.log(`${config.displayName}: saved ${saved} verified STT models`);
       }
@@ -130,6 +132,7 @@ export async function runSttFetch(): Promise<SttFetchResult> {
 
         if (retryConsensus.approved.length > 0) {
           const saved = await saveSttSnapshots(providerId, retryConsensus.approved, 'verified', 'low', retryAgentResults.length);
+          history.record(retryConsensus.approved);
           totalModels += saved;
           console.log(`${config.displayName}: ${saved} flagged STT model(s) passed area chair review (low confidence)`);
         }
@@ -158,6 +161,7 @@ export async function runSttFetch(): Promise<SttFetchResult> {
 
               if (arbConsensus.approved.length > 0) {
                 const saved = await saveSttSnapshots(providerId, arbConsensus.approved, 'verified', 'low', 1);
+                history.record(arbConsensus.approved);
                 totalModels += saved;
                 console.log(`${config.displayName}: ${saved} STT model(s) approved by general chair`);
               }
@@ -192,12 +196,7 @@ export async function runSttFetch(): Promise<SttFetchResult> {
         }
       }
 
-      const currentModelIds = consensus.approved.map((m) => m.modelId);
-      const lastRun = await getLastFetchRun(providerId);
-      const previousModelIds = lastRun?.modelsFound ?? [];
-
-      const missing = previousModelIds.filter((id: string) => !currentModelIds.includes(id));
-      const newModels = currentModelIds.filter((id: string) => !previousModelIds.includes(id));
+      const { missing, newModels } = await history.changes();
 
       if (missing.length > 0) {
         warnings.push({
@@ -208,12 +207,12 @@ export async function runSttFetch(): Promise<SttFetchResult> {
         });
       }
 
-      await saveFetchRun(providerId, currentModelIds, missing, newModels, consensus.approved.length);
+      await history.success(missing, newModels);
     } catch (err) {
       const message = err instanceof Error ? err.message : JSON.stringify(err) ?? String(err);
       errors.push(`${config.displayName}: ${message}`);
       console.error(`Error fetching STT pricing for ${config.displayName}:`, message);
-      await saveFetchRun(providerId, [], [], [], 0, message).catch(() => {});
+      await history.failure(message).catch(() => {});
     }
   }
 

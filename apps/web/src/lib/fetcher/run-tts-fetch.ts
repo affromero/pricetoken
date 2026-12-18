@@ -8,7 +8,7 @@ import {
   carryForwardMissingTts,
   registryValidateCarriedTts,
 } from './tts-store';
-import { getLastFetchRun, saveFetchRun, type FetchWarning } from './store';
+import { fetchRunHistory, type FetchWarning } from './store';
 import { ttsCrossVerify } from './tts-cross-verify';
 import { checkTtsPriorConsistency } from './tts-prior-check';
 import { buildTtsConsensus } from './tts-consensus';
@@ -37,6 +37,7 @@ export async function runTtsFetch(): Promise<TtsFetchResult> {
   const verificationResults = new Map<string, TtsVerificationResult>();
 
   for (const [providerId, config] of Object.entries(TTS_PROVIDERS)) {
+    const history = fetchRunHistory('tts', providerId);
     try {
       console.log(`Fetching TTS pricing for ${config.displayName}...`);
       let pageText = config.requiresBrowser
@@ -94,7 +95,7 @@ export async function runTtsFetch(): Promise<TtsFetchResult> {
 
       if (extraction.models.length === 0) {
         errors.push(`${config.displayName}: no TTS models extracted`);
-        await saveFetchRun(providerId, [], [], [], 0, 'no TTS models extracted');
+        await history.failure('no TTS models extracted');
         continue;
       }
 
@@ -118,7 +119,7 @@ export async function runTtsFetch(): Promise<TtsFetchResult> {
 
       if (saneModels.length === 0) {
         errors.push(`${config.displayName}: all TTS models failed sanity checks`);
-        await saveFetchRun(providerId, [], [], [], 0, 'all TTS models failed sanity checks');
+        await history.failure('all TTS models failed sanity checks');
         continue;
       }
 
@@ -128,8 +129,8 @@ export async function runTtsFetch(): Promise<TtsFetchResult> {
         const saved = await saveTtsSnapshots(providerId, saneModels, 'static-fallback', 'low', 0);
         totalModels += saved;
         console.log(`${config.displayName}: saved ${saved} TTS model(s) from static fallback (low confidence)`);
-        const modelIds = saneModels.map((m) => m.modelId);
-        await saveFetchRun(providerId, modelIds, [], [], saved);
+        history.record(saneModels);
+        await history.success([], []);
         continue;
       }
 
@@ -143,6 +144,7 @@ export async function runTtsFetch(): Promise<TtsFetchResult> {
 
       if (consensus.approved.length > 0) {
         const saved = await saveTtsSnapshots(providerId, consensus.approved, 'verified', 'high', agentResults.length);
+        history.record(consensus.approved);
         totalModels += saved;
         console.log(`${config.displayName}: saved ${saved} verified TTS models`);
       }
@@ -156,6 +158,7 @@ export async function runTtsFetch(): Promise<TtsFetchResult> {
 
         if (retryConsensus.approved.length > 0) {
           const saved = await saveTtsSnapshots(providerId, retryConsensus.approved, 'verified', 'low', retryAgentResults.length);
+          history.record(retryConsensus.approved);
           totalModels += saved;
           console.log(`${config.displayName}: ${saved} flagged TTS model(s) passed area chair review (low confidence)`);
         }
@@ -184,6 +187,7 @@ export async function runTtsFetch(): Promise<TtsFetchResult> {
 
               if (arbConsensus.approved.length > 0) {
                 const saved = await saveTtsSnapshots(providerId, arbConsensus.approved, 'verified', 'low', 1);
+                history.record(arbConsensus.approved);
                 totalModels += saved;
                 console.log(`${config.displayName}: ${saved} TTS model(s) approved by general chair`);
               }
@@ -218,12 +222,7 @@ export async function runTtsFetch(): Promise<TtsFetchResult> {
         }
       }
 
-      const currentModelIds = consensus.approved.map((m) => m.modelId);
-      const lastRun = await getLastFetchRun(providerId);
-      const previousModelIds = lastRun?.modelsFound ?? [];
-
-      const missing = previousModelIds.filter((id: string) => !currentModelIds.includes(id));
-      const newModels = currentModelIds.filter((id: string) => !previousModelIds.includes(id));
+      const { missing, newModels } = await history.changes();
 
       if (missing.length > 0) {
         warnings.push({
@@ -234,12 +233,12 @@ export async function runTtsFetch(): Promise<TtsFetchResult> {
         });
       }
 
-      await saveFetchRun(providerId, currentModelIds, missing, newModels, consensus.approved.length);
+      await history.success(missing, newModels);
     } catch (err) {
       const message = err instanceof Error ? err.message : JSON.stringify(err) ?? String(err);
       errors.push(`${config.displayName}: ${message}`);
       console.error(`Error fetching TTS pricing for ${config.displayName}:`, message);
-      await saveFetchRun(providerId, [], [], [], 0, message).catch(() => {});
+      await history.failure(message).catch(() => {});
     }
   }
 

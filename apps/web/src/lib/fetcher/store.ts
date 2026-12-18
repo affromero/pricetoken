@@ -363,24 +363,42 @@ export async function getKnownModelIds(): Promise<Set<string>> {
   return new Set([...staticIds, ...dbIds].filter((id) => !retiredModels.has(id)));
 }
 
-export async function getLastFetchRun(provider: string) {
-  return prisma.fetchRunLog.findFirst({
+type PricingCategory = 'text' | 'image' | 'video' | 'avatar' | 'tts' | 'stt' | 'music';
+
+export function fetchRunHistory(category: PricingCategory, providerId: string) {
+  // Legacy unscoped rows may belong to a different category.
+  const provider = `${category}:${providerId}`;
+  const approved = new Set<string>();
+  const latest = () => prisma.fetchRunLog.findFirst({
     where: { provider },
     orderBy: { createdAt: 'desc' },
   });
-}
+  const save = (modelsFound: string[], modelsMissing: string[], modelsNew: string[], error?: string) =>
+    prisma.fetchRunLog.create({
+      data: { provider, modelsFound, modelsMissing, modelsNew, totalExtracted: modelsFound.length, error },
+    });
 
-export async function saveFetchRun(
-  provider: string,
-  modelsFound: string[],
-  modelsMissing: string[],
-  modelsNew: string[],
-  totalExtracted: number,
-  error?: string
-) {
-  return prisma.fetchRunLog.create({
-    data: { provider, modelsFound, modelsMissing, modelsNew, totalExtracted, error },
-  });
+  return {
+    provider,
+    latest,
+    record(models: readonly { modelId: string }[]) {
+      for (const model of models) approved.add(model.modelId);
+    },
+    async changes() {
+      const baseline = await prisma.fetchRunLog.findFirst({
+        where: { provider, error: null },
+        orderBy: { createdAt: 'desc' },
+        select: { modelsFound: true },
+      });
+      const previous = baseline?.modelsFound ?? [];
+      return {
+        missing: previous.filter(id => !approved.has(id)),
+        newModels: [...approved].filter(id => !previous.includes(id)),
+      };
+    },
+    success: (missing: string[], newModels: string[]) => save([...approved], missing, newModels),
+    failure: (message: string) => save([], [], [], message),
+  };
 }
 
 /** Validate today's carried snapshots against the YAML registry.
