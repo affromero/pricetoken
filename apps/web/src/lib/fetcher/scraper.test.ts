@@ -2,7 +2,7 @@ import { afterEach, describe, it, expect, vi } from 'vitest';
 import * as fs from 'node:fs';
 import { EventEmitter } from 'node:events';
 import { fetchPricingPage, fetchPricingPageWithBrowser, stripHtml } from './scraper';
-import { IMAGE_PRICING_PROVIDERS } from './image-providers';
+import { grokImageRows, IMAGE_PRICING_PROVIDERS } from './image-providers';
 
 vi.mock('node:fs', () => ({ readFileSync: vi.fn() }));
 vi.mock('puppeteer-core', async () => {
@@ -49,6 +49,23 @@ describe('stripHtml', () => {
 });
 
 describe('fetchPricingPage', () => {
+  it('keeps both Grok image prices separate from text and video rates', async () => {
+    const base = '| grok-imagine-image | $0.02 / image |';
+    const newer = '| grok-imagine-image-2.0 | $0.04 / image |';
+    const page = ['Grok (< 200k tokens)', '### Image & Video Pricing', '',
+      '| Model | Cost |', '| --- | --- |', base, newer, '| grok-imagine-video | $0.05 / sec |'].join('\n');
+    vi.stubGlobal('fetch', async () => new Response(page));
+    try {
+      const source = await fetchPricingPage(IMAGE_PRICING_PROVIDERS.xai!.url);
+      expect([...grokImageRows(source)]).toEqual([['grok-imagine-image', 0.02], ['grok-imagine-image-2.0', 0.04]]);
+      for (const invalid of [source.replace(newer, ''), source.replace(base, newer),
+        source.replace('0.02', '0.00'), source.replace('/ image', '/ sec')]) {
+        expect(() => grokImageRows(invalid)).toThrow(/Grok image/);
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
   it('keeps Grok base pricing separate from long context and dated variants', async () => {
     const url = 'https://docs.grok.com/developers/models.md';
     const header = '| Model | Context | Input / 1M tokens | Cached input / 1M tokens | Output / 1M tokens |';

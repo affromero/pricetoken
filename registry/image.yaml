@@ -434,6 +434,18 @@ models:
       - jpeg
     status: active
     launchDate: "2025-01-15"
+  - modelId: grok-imagine-image-2.0
+    provider: xai
+    displayName: Grok Imagine Image 2.0
+    pricePerImage: 0.04
+    pricePerMegapixel: null
+    defaultResolution: 1k
+    qualityTier: standard
+    maxResolution: null
+    supportedFormats:
+      - jpeg
+    status: active
+    launchDate: null
   - modelId: grok-imagine-image-pro
     provider: xai
     displayName: Grok Imagine Image Pro
@@ -445,7 +457,7 @@ models:
     supportedFormats:
       - png
       - jpeg
-    status: active
+    status: deprecated
     launchDate: "2025-01-15"
   - modelId: ideogram-v3
     provider: ideogram
