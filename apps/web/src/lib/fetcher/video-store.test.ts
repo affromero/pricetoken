@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { STATIC_VIDEO_PRICING } from 'pricetoken';
-import { carryForwardMissingVideo, getLatestVideoPricing, saveVideoSnapshots, seedVideoFromStatic } from './video-store';
+import { getVideoPriceHistory, carryForwardMissingVideo, getLatestVideoPricing, saveVideoSnapshots, seedVideoFromStatic } from './video-store';
 import { VIDEO_SYSTEM_PROMPT } from './video-system-prompt';
 
 const { query, findMany } = vi.hoisted(() => ({ query: vi.fn(), findMany: vi.fn() }));
@@ -56,4 +56,20 @@ it('does not renew discontinued Gemini API video prices', async () => {
     { modelId: 'veo-3.1-1080p' }, { modelId: 'veo-3.1-4k' },
   ]).mockResolvedValueOnce([]);
   expect(await carryForwardMissingVideo()).toBe(0);
+});
+
+it('keeps direct Luma history without carrying prices or excluding resellers', async () => {
+  const row = {
+    provider: 'luma', modelId: 'luma-ray2-720p', displayName: 'Ray 2',
+    costPerMinute: 3, source: 'seed', createdAt: new Date(),
+  };
+  const reseller = { ...row, provider: 'fal', modelId: 'fal-luma-ray2' };
+  query.mockResolvedValueOnce([row, reseller]);
+  expect(await getLatestVideoPricing()).toMatchObject([{ modelId: reseller.modelId }]);
+  findMany.mockResolvedValueOnce([row]).mockResolvedValueOnce([]);
+  expect(await carryForwardMissingVideo()).toBe(0);
+  findMany.mockResolvedValueOnce([row]);
+  expect(await getVideoPriceHistory(30, { modelId: row.modelId })).toMatchObject([
+    { modelId: row.modelId, history: [{ costPerMinute: 3 }] },
+  ]);
 });

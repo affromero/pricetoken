@@ -38,7 +38,6 @@ CRITICAL conversion rules — show your work mentally before outputting:
 IMPORTANT — use these exact modelId values when extracting:
 - Runway: runway-gen4-720p, runway-gen4-turbo-720p, runway-gen4.5-720p, runway-gen3alpha-720p
 - Kling: kling-3.0-1080p, kling-v3-omni-1080p, kling-video-o1-1080p, kling-v3-1080p
-- Luma: luma-ray2-720p, luma-ray2-1080p, luma-ray-flash2-720p, luma-ray-flash2-1080p
 - Pika: pika-2.5-1080p
 - MiniMax: minimax-hailuo02-512p, minimax-hailuo02-768p, minimax-hailuo02-pro-1080p, minimax-hailuo23-fast-768p, minimax-hailuo23-fast-1080p
 - Seedance: seedance-2.0-1080p, seedance-1.5-pro-720p, seedance-1.5-pro-720p-audio, seedance-1.5-pro-480p, seedance-1.5-pro-480p-audio
@@ -47,7 +46,7 @@ IMPORTANT — use these exact modelId values when extracting:
 - Replicate: replicate-wan2.2-t2v-fast-480p, replicate-wan2.1-i2v-480p, replicate-wan2.1-i2v-720p, replicate-seedance1-pro-fast-720p, replicate-seedance1-lite-480p, replicate-haiper-v2-720p, replicate-ltx-video-768p, replicate-pixverse-v4-360p
 - xAI: grok-imagine-video
 
-Map display names to these IDs. For example: "Gen-4" → "runway-gen4-720p", "Hailuo 02" → "minimax-hailuo02-768p", "Hailuo 02 512p" → "minimax-hailuo02-512p", "Hailuo 2.3 Fast" → "minimax-hailuo23-fast-768p", "Ray 2" → "luma-ray2-720p", "Ray Flash 2" → "luma-ray-flash2-720p", "Seedance 1.5 Pro" → "seedance-1.5-pro-720p".
+Map display names to these IDs. For example: "Gen-4" → "runway-gen4-720p", "Hailuo 02" → "minimax-hailuo02-768p", "Hailuo 02 512p" → "minimax-hailuo02-512p", "Hailuo 2.3 Fast" → "minimax-hailuo23-fast-768p", "Seedance 1.5 Pro" → "seedance-1.5-pro-720p".
 If you find a model with a resolution or tier NOT in this list, create a new entry following the pattern: {provider}-{model}-{resolution} (e.g. "runway-gen4-1080p").
 
 Additional rules:

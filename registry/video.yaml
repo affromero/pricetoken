@@ -389,56 +389,6 @@ models:
     qualityMode: professional
     status: active
     launchDate: "2026-03-05"
-  - modelId: luma-ray-3.14-1080p
-    provider: luma
-    displayName: Luma Ray 3.14 1080p
-    costPerMinute: 3
-    inputType: text,image
-    resolution: 1080p
-    maxDuration: 18
-    qualityMode: standard
-    status: active
-    launchDate: null
-  - modelId: luma-ray-flash2-1080p
-    provider: luma
-    displayName: Luma Ray Flash 2 1080p
-    costPerMinute: 4.68
-    inputType: text,image
-    resolution: 1080p
-    maxDuration: 9
-    qualityMode: null
-    status: active
-    launchDate: "2026-03-01"
-  - modelId: luma-ray-flash2-720p
-    provider: luma
-    displayName: Luma Ray Flash 2 720p
-    costPerMinute: 2.88
-    inputType: text,image
-    resolution: 720p
-    maxDuration: 9
-    qualityMode: null
-    status: active
-    launchDate: "2026-03-01"
-  - modelId: luma-ray2-1080p
-    provider: luma
-    displayName: Luma Ray 2 1080p
-    costPerMinute: 10.32
-    inputType: text,image
-    resolution: 1080p
-    maxDuration: 9
-    qualityMode: null
-    status: active
-    launchDate: "2026-03-01"
-  - modelId: luma-ray2-720p
-    provider: luma
-    displayName: Luma Ray 2 720p
-    costPerMinute: 8.52
-    inputType: text,image
-    resolution: 720p
-    maxDuration: 9
-    qualityMode: null
-    status: active
-    launchDate: "2026-03-01"
   - modelId: minimax-hailuo02-512p
     provider: minimax
     displayName: MiniMax Hailuo 02 512p

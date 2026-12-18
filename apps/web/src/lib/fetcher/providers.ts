@@ -41,11 +41,6 @@ export const VIDEO_PROVIDERS: Record<string, ProviderConfig> = {
     requiresBrowser: true,
     browserOptions: { klingBalance: true },
   },
-  luma: {
-    url: 'https://lumalabs.ai/api/pricing',
-    displayName: 'Luma',
-    fallbackUrls: ['https://docs.lumalabs.ai/docs/api/pricing'],
-  },
   minimax: {
     url: 'https://platform.minimax.io/docs/guides/pricing-paygo',
     displayName: 'MiniMax (Hailuo)',

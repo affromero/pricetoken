@@ -6,11 +6,7 @@ import { STATIC_AVATAR_PRICING } from 'pricetoken';
 import type { ExtractedAvatarModel } from './avatar-extractor';
 import { carrySource, findOriginalSnapshot, pendingCarries, type RegistryValidationResult } from './store';
 import { computeConfidenceScore, confidenceLevelFromScore, computeFreshness } from '@/lib/confidence';
-
-// HeyGen lists Proofread as a feature. Its old rows include audio-only rates.
-function hasStandaloneRate(model: { modelId: string }): boolean {
-  return model.modelId !== 'heygen-translation-proofread';
-}
+import { hasStandaloneRate } from './avatar-providers';
 
 export async function saveAvatarSnapshots(
   provider: string,

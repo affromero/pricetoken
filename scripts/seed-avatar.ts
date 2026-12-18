@@ -23,6 +23,7 @@ async function main() {
       resolution: m.resolution,
       maxDuration: m.maxDuration,
       qualityMode: m.qualityMode,
+      lipSync: m.lipSync,
       source: 'seed',
       status: m.status ?? 'active',
       confidence: m.confidence ?? 'high',
@@ -33,15 +34,6 @@ async function main() {
     console.log(`Seeded ${result.count} new avatar models (${existingIds.length} already existed).`);
   } else {
     console.log(`All ${STATIC_AVATAR_PRICING.length} avatar models already seeded.`);
-  }
-
-  // Fix any low-confidence seed records
-  const { count } = await prisma.avatarPricingSnapshot.updateMany({
-    where: { source: 'seed', confidence: 'low' },
-    data: { confidence: 'high' },
-  });
-  if (count > 0) {
-    console.log(`Fixed confidence on ${count} seed records.`);
   }
 }
 

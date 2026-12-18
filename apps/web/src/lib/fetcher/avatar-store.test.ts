@@ -38,14 +38,23 @@ it('only promotes a carried rate for the same provider and avatar tier', async (
   }
 });
 
+it('quotes both Speed tiers separately and keeps historical IDs out of static pricing', () => {
+  const tiers = STATIC_AVATAR_PRICING.filter(row => row.modelId.startsWith('heygen-translation-'));
+  expect(tiers.map(row => [row.modelId, row.lipSync, row.costPerMinute]).sort()).toEqual([
+    ['heygen-translation-precision', true, 1.5],
+    ['heygen-translation-speed-audio-only', false, 0.57],
+    ['heygen-translation-speed-lip-sync', true, 0.81],
+  ]);
+});
+
 const proofread = {
   modelId: 'heygen-translation-proofread', provider: 'heygen', displayName: 'Proofread',
   costPerMinute: 0.57, source: 'carried', createdAt: new Date('2026-12-18T00:00:00Z'),
 };
 
 it('keeps past Proofread rows in history without quoting them as a standalone rate', async () => {
-  const audio = { ...proofread, modelId: 'heygen-translation-speed', displayName: 'Speed' };
-  query.mockResolvedValueOnce([proofread, audio]);
+  const audio = { ...proofread, modelId: 'heygen-translation-speed-audio-only', displayName: 'Speed' };
+  query.mockResolvedValueOnce([proofread, { ...proofread, modelId: 'heygen-translation-speed' }, audio]);
   expect(await getLatestAvatarPricing('heygen')).toMatchObject([{ modelId: audio.modelId }]);
   findMany.mockResolvedValueOnce([proofread]);
   expect(await getAvatarPriceHistory(30, { modelId: proofread.modelId })).toMatchObject([
@@ -56,7 +65,7 @@ it('keeps past Proofread rows in history without quoting them as a standalone ra
 it('does not recreate Proofread from extraction, static seed or a missing weekly row', async () => {
   expect(await saveAvatarSnapshots('heygen', [proofread])).toBe(0);
   findMany.mockResolvedValueOnce([]);
-  const seed = STATIC_AVATAR_PRICING.filter(row => row.modelId === proofread.modelId);
+  const seed = [{ ...STATIC_AVATAR_PRICING[0]!, modelId: proofread.modelId }];
   expect(seed).toHaveLength(1);
   expect(await seedAvatarFromStatic(seed)).toBe(0);
   findMany.mockResolvedValueOnce([proofread]).mockResolvedValueOnce([]);
