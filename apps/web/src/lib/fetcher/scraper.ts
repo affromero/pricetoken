@@ -19,6 +19,17 @@ export function checkBrowserMemory(): void {
 }
 
 export async function fetchPricingPage(url: string): Promise<string> {
+  if (url === 'https://dev.pika.art/llms/pika/pika-2.5/text-to-video') {
+    const [text, image] = await Promise.all([fetchSource(url), fetchSource(url.replace('text-to-video', 'image-to-video'))]);
+    const rate = pikaRate(text, 'text');
+    if (rate !== pikaRate(image, 'image')) throw new Error('Pika input rates disagree');
+    return 'pika-2.5-1080p text and image to video $' + rate +
+      ' per second for the maximum duration of 10 seconds';
+  }
+  return fetchSource(url);
+}
+
+async function fetchSource(url: string): Promise<string> {
   const res = await fetch(url, {
     headers: {
       'User-Agent': 'PriceToken/1.0 (https://pricetoken.ai)',
@@ -32,6 +43,7 @@ export async function fetchPricingPage(url: string): Promise<string> {
   }
 
   const html = await res.text();
+  if (url.startsWith('https://dev.pika.art/llms/')) return html;
   if (url === 'https://docs.ltx.io/pricing.md') return ltxPricing(html);
   if (url === 'https://docs.grok.com/developers/models.md#image') return html;
   if (url === 'https://docs.grok.com/developers/models.md') {
@@ -53,6 +65,19 @@ export async function fetchPricingPage(url: string): Promise<string> {
     return imagenPricing(html);
   }
   return stripHtml(html);
+}
+
+function pikaRate(markdown: string, mode: 'text' | 'image'): string {
+  const lines = markdown.replaceAll('`', '').split(/\r?\n/);
+  const rates = lines.filter(line => line.startsWith('- 1080p:'));
+  const rate = rates[0]?.match(/^- 1080p: \$(\d+\.\d+) per second$/)?.[1];
+  const model = mode === 'text' ? 'pika-2.5' : 'pika/pika-2.5/image-to-video';
+  if (!lines.includes('- Model ID: ' + model) ||
+      !lines.includes('| duration_s | 5, 10 | 5 |') ||
+      rates.length !== 1 || !rate || Number(rate) <= 0) {
+    throw new Error('Invalid Pika 2.5 duration or 1080p rate');
+  }
+  return rate;
 }
 
 function ltxPricing(markdown: string): string {
