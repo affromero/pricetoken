@@ -10,7 +10,7 @@ The TypeScript and Python SDKs also include generated static pricing data.
 | Frontend | Next.js 15+ (App Router), TypeScript, CSS Modules |
 | Database | PostgreSQL 16 + Prisma ORM |
 | Cache | Redis 7 (rate limiting + response caching) |
-| AI | Sidedoor with Claude Sonnet for scheduled extraction |
+| AI | Sidedoor uses the extraction, verification and arbitration models selected in admin settings |
 | Hosting | ARM64 Docker Compose behind Caddy and Cloudflare Tunnel |
 
 ## Monorepo

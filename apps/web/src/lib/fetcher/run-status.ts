@@ -1,4 +1,6 @@
 import { prisma } from '@/lib/prisma';
+import { pendingAvatarPrices } from './avatar-store';
+import { pendingSttPrices } from './stt-store';
 import { pendingCarries, type PricingCategory } from './store';
 
 interface Summary {
@@ -27,7 +29,10 @@ export function runStatus(result: RunResult) {
   return result.errors.length ? 'partial' : 'success';
 }
 
-async function outstanding(category: PricingCategory, start: Date) {
+async function pricingRows(category: PricingCategory, start: Date) {
+  if (category === 'avatar') return pendingAvatarPrices(start);
+  if (category === 'stt') return pendingSttPrices(start);
+
   const query = {
     where: { createdAt: { gte: start, lt: new Date(start.getTime() + 86_400_000) } },
     select: { provider: true, modelId: true, source: true, createdAt: true },
@@ -36,14 +41,17 @@ async function outstanding(category: PricingCategory, start: Date) {
     text: () => prisma.modelPricingSnapshot.findMany(query),
     image: () => prisma.imagePricingSnapshot.findMany(query),
     video: () => prisma.videoPricingSnapshot.findMany(query),
-    avatar: () => prisma.avatarPricingSnapshot.findMany(query),
     music: () => prisma.musicPricingSnapshot.findMany(query),
-    stt: () => prisma.sttPricingSnapshot.findMany(query),
     tts: () => prisma.ttsPricingSnapshot.findMany(query),
   };
   const rows = await fetchRows[category]();
+  return { rows, carriedSnapshots: pendingCarries(rows) };
+}
+
+async function outstanding(category: PricingCategory, start: Date) {
+  const { rows, carriedSnapshots } = await pricingRows(category, start);
   const flags = pendingCarries(rows, 'flagged');
-  const providers = new Set([...flags, ...pendingCarries(rows)].map(row => row.provider));
+  const providers = new Set([...flags, ...carriedSnapshots].map(row => row.provider));
   const flagged = new Set(flags.map(row => JSON.stringify([row.provider, row.modelId]))).size;
   return { providers, flagged };
 }

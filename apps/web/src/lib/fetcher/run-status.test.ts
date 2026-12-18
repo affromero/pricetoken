@@ -6,12 +6,61 @@ vi.mock('@/lib/prisma', () => ({
   prisma: {
     fetchRunLog: { findMany: logs },
     videoPricingSnapshot: { findMany: snapshots },
+    avatarPricingSnapshot: { findMany: snapshots },
+    sttPricingSnapshot: { findMany: snapshots },
   },
 }));
 
 const result = { totalModels: 20, totalFlagged: 0, totalUnvalidated: 0, errors: [] };
 const summary = { status: 'success', modelsVerified: 20, modelsFlagged: 0, errors: [] };
 const start = new Date('2026-12-18T00:00:00Z');
+
+function pricingRows(rows: Record<string, unknown>[]) {
+  snapshots.mockImplementationOnce(async ({ select }) =>
+    rows.map(row => Object.fromEntries(Object.keys(select).map(key => [key, row[key]]))));
+}
+
+it.each([
+  ['stt', 'assemblyai', 'assemblyai-stt-3-7', 'assemblyai-stt-3.7', { sttType: 'batch' }],
+  ['avatar', 'fal', 'fal-veed-fabric-720p', 'fal-veed-fabric-1.0-720p',
+    { resolution: '720p', avatarType: 'standard', lipSync: true, qualityMode: 'premium' }],
+] as const)('uses verified %s equivalents when deciding completion and retries', async (
+  category, provider, modelId, currentId, metadata,
+) => {
+  const day = new Date();
+  day.setUTCHours(0, 0, 0, 0);
+  const carry = { ...metadata, provider, modelId, costPerMinute: 0.01, source: 'carried', createdAt: day };
+  const verified = { ...carry, modelId: currentId, source: 'verified', agentTotal: 3 };
+  const scoped = [{ provider: category + ':' + provider, totalExtracted: 1, error: null }];
+  pricingRows([carry, verified]);
+  logs.mockResolvedValueOnce(scoped);
+  expect(await assessRun(category, day, result)).toEqual({ status: 'success', modelsFlagged: 0 });
+
+  for (const change of [{ costPerMinute: 0.02 }, { agentTotal: null }, { sttType: 'streaming', lipSync: false }]) {
+    pricingRows([carry, { ...verified, ...change }]);
+    logs.mockResolvedValueOnce(scoped);
+    expect((await retryProviders(category, day)).providers).toEqual(new Set([provider]));
+  }
+  pricingRows([carry, verified, { ...carry, source: 'flagged' }]);
+  logs.mockResolvedValueOnce(scoped);
+  expect(await assessRun(category, day, result)).toEqual({ status: 'partial', modelsFlagged: 1 });
+  pricingRows([carry, verified]);
+  logs.mockResolvedValueOnce([{ ...scoped[0], error: 'offline' }]);
+  expect((await retryProviders(category, day)).providers).toEqual(new Set([provider]));
+});
+
+it('excludes historical HeyGen carries while keeping a disputed current tier', async () => {
+  const row = { provider: 'heygen', createdAt: start, source: 'carried' };
+  const history = ['heygen-translation-proofread', 'heygen-translation-speed']
+    .map(modelId => ({ ...row, modelId }));
+  const scoped = [{ provider: 'avatar:heygen', totalExtracted: 1, error: null }];
+  pricingRows(history);
+  logs.mockResolvedValueOnce(scoped);
+  expect((await retryProviders('avatar', start)).providers.size).toBe(0);
+  pricingRows([...history, { ...row, modelId: 'heygen-translation-speed-lip-sync', source: 'flagged' }]);
+  logs.mockResolvedValueOnce(scoped);
+  expect((await retryProviders('avatar', start)).providers).toEqual(new Set(['heygen']));
+});
 
 it('keeps older unresolved flags when a different provider passes on retry', async () => {
   const day = new Date();
