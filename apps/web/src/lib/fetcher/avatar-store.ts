@@ -62,9 +62,7 @@ export async function saveAvatarSnapshots(
   return result.count;
 }
 
-export async function registryValidateCarriedAvatar(): Promise<RegistryValidationResult> {
-  const startOfDay = new Date(new Date().toISOString().split('T')[0] + 'T00:00:00Z');
-
+export async function pendingAvatarPrices(startOfDay: Date) {
   const rows = await prisma.avatarPricingSnapshot.findMany({
     where: { createdAt: { gte: startOfDay, lt: new Date(startOfDay.getTime() + 86_400_000) } },
     select: {
@@ -75,6 +73,12 @@ export async function registryValidateCarriedAvatar(): Promise<RegistryValidatio
   });
   const carriedSnapshots = pendingCarries(rows).filter(hasStandaloneRate)
     .filter(row => !hasVerifiedEquivalent(row, rows));
+  return { rows, carriedSnapshots };
+}
+
+export async function registryValidateCarriedAvatar(): Promise<RegistryValidationResult> {
+  const startOfDay = new Date(new Date().toISOString().split('T')[0] + 'T00:00:00Z');
+  const { carriedSnapshots } = await pendingAvatarPrices(startOfDay);
 
   if (carriedSnapshots.length === 0) return { validated: 0, unvalidated: 0 };
 

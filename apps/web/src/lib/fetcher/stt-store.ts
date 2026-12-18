@@ -278,9 +278,7 @@ export async function carryForwardMissingStt(): Promise<number> {
   return result.count;
 }
 
-export async function registryValidateCarriedStt(): Promise<RegistryValidationResult> {
-  const startOfDay = new Date(new Date().toISOString().split('T')[0] + 'T00:00:00Z');
-
+export async function pendingSttPrices(startOfDay: Date) {
   const rows = await prisma.sttPricingSnapshot.findMany({
     where: { createdAt: { gte: startOfDay, lt: new Date(startOfDay.getTime() + 86_400_000) } },
     select: {
@@ -289,6 +287,12 @@ export async function registryValidateCarriedStt(): Promise<RegistryValidationRe
     },
   });
   const carriedSnapshots = pendingCarries(rows).filter(row => !hasVerifiedEquivalent(row, rows));
+  return { rows, carriedSnapshots };
+}
+
+export async function registryValidateCarriedStt(): Promise<RegistryValidationResult> {
+  const startOfDay = new Date(new Date().toISOString().split('T')[0] + 'T00:00:00Z');
+  const { carriedSnapshots } = await pendingSttPrices(startOfDay);
 
   if (carriedSnapshots.length === 0) return { validated: 0, unvalidated: 0 };
 
