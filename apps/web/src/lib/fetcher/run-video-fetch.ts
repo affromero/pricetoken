@@ -9,7 +9,7 @@ import {
   registryValidateCarriedVideo,
   getKnownVideoModelIds,
 } from './video-store';
-import { getLastFetchRun, saveFetchRun, type FetchWarning } from './store';
+import { fetchRunHistory, type FetchWarning } from './store';
 import { videoCrossVerify } from './video-cross-verify';
 import { checkVideoPriorConsistency } from './video-prior-check';
 import { buildVideoConsensus } from './video-consensus';
@@ -44,9 +44,10 @@ export async function runVideoFetch(options: FetchOptions = {}): Promise<VideoFe
   const startOfDay = new Date(new Date().toISOString().split('T')[0] + 'T00:00:00Z');
 
   for (const [providerId, config] of Object.entries(VIDEO_PROVIDERS)) {
+    const history = fetchRunHistory('video', providerId);
     try {
       // Skip providers that already have a successful run today
-      const todayRun = await getLastFetchRun(providerId);
+      const todayRun = await history.latest();
       if (todayRun && todayRun.createdAt >= startOfDay && !todayRun.error && todayRun.totalExtracted > 0) {
         if (options.retryFlagged) {
           const flaggedCount = await prisma.videoPricingSnapshot.count({
@@ -110,7 +111,7 @@ export async function runVideoFetch(options: FetchOptions = {}): Promise<VideoFe
 
       if (extraction.models.length === 0) {
         errors.push(`${config.displayName}: no video models extracted`);
-        await saveFetchRun(providerId, [], [], [], 0, 'no video models extracted');
+        await history.failure('no video models extracted');
         continue;
       }
 
@@ -128,7 +129,7 @@ export async function runVideoFetch(options: FetchOptions = {}): Promise<VideoFe
 
       if (knownModels.length === 0) {
         errors.push(`${config.displayName}: no known video models extracted`);
-        await saveFetchRun(providerId, [], [], [], 0, 'no known video models extracted');
+        await history.failure('no known video models extracted');
         continue;
       }
 
@@ -149,7 +150,7 @@ export async function runVideoFetch(options: FetchOptions = {}): Promise<VideoFe
 
       if (saneModels.length === 0) {
         errors.push(`${config.displayName}: all models failed sanity checks`);
-        await saveFetchRun(providerId, [], [], [], 0, 'all models failed sanity checks');
+        await history.failure('all models failed sanity checks');
         continue;
       }
 
@@ -163,6 +164,7 @@ export async function runVideoFetch(options: FetchOptions = {}): Promise<VideoFe
 
       if (consensus.approved.length > 0) {
         const saved = await saveVideoSnapshots(providerId, consensus.approved, 'verified', 'high', agentResults.length);
+        history.record(consensus.approved);
         totalModels += saved;
         console.log(`${config.displayName}: saved ${saved} verified video models`);
       }
@@ -176,6 +178,7 @@ export async function runVideoFetch(options: FetchOptions = {}): Promise<VideoFe
 
         if (retryConsensus.approved.length > 0) {
           const saved = await saveVideoSnapshots(providerId, retryConsensus.approved, 'verified', 'low', retryAgentResults.length);
+          history.record(retryConsensus.approved);
           totalModels += saved;
           console.log(`${config.displayName}: ${saved} flagged video model(s) passed area chair review (low confidence)`);
         }
@@ -204,6 +207,7 @@ export async function runVideoFetch(options: FetchOptions = {}): Promise<VideoFe
 
               if (arbConsensus.approved.length > 0) {
                 const saved = await saveVideoSnapshots(providerId, arbConsensus.approved, 'verified', 'low', 1);
+                history.record(arbConsensus.approved);
                 totalModels += saved;
                 console.log(`${config.displayName}: ${saved} video model(s) approved by general chair`);
               }
@@ -238,12 +242,7 @@ export async function runVideoFetch(options: FetchOptions = {}): Promise<VideoFe
         }
       }
 
-      const currentModelIds = consensus.approved.map((m) => m.modelId);
-      const lastRun = await getLastFetchRun(providerId);
-      const previousModelIds = lastRun?.modelsFound ?? [];
-
-      const missing = previousModelIds.filter((id: string) => !currentModelIds.includes(id));
-      const newModels = currentModelIds.filter((id: string) => !previousModelIds.includes(id));
+      const { missing, newModels } = await history.changes();
 
       if (missing.length > 0) {
         warnings.push({
@@ -254,12 +253,12 @@ export async function runVideoFetch(options: FetchOptions = {}): Promise<VideoFe
         });
       }
 
-      await saveFetchRun(providerId, currentModelIds, missing, newModels, consensus.approved.length);
+      await history.success(missing, newModels);
     } catch (err) {
       const message = err instanceof Error ? err.message : JSON.stringify(err) ?? String(err);
       errors.push(`${config.displayName}: ${message}`);
       console.error(`Error fetching video pricing for ${config.displayName}:`, message);
-      await saveFetchRun(providerId, [], [], [], 0, message).catch(() => {});
+      await history.failure(message).catch(() => {});
     }
   }
 

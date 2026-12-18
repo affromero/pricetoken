@@ -1,15 +1,65 @@
 import { expect, it, vi } from 'vitest';
 import {
   carryForwardMissing,
+  fetchRunHistory,
   getKnownModelIds,
   getLatestPricing,
   registryValidateCarried,
 } from './store';
 
-const { query, findMany } = vi.hoisted(() => ({ query: vi.fn(), findMany: vi.fn() }));
-vi.mock('@/lib/prisma', () => ({
-  prisma: { $queryRaw: query, modelPricingSnapshot: { findMany } },
+type LogRow = { provider: string; modelsFound: string[]; error?: string };
+const { query, findMany, logs } = vi.hoisted(() => ({
+  query: vi.fn(), findMany: vi.fn(), logs: new Array<LogRow>(),
 }));
+vi.mock('@/lib/prisma', () => ({
+  prisma: {
+    $queryRaw: query,
+    modelPricingSnapshot: { findMany },
+    fetchRunLog: {
+      create: async ({ data }: { data: LogRow }) => {
+        logs.unshift(data);
+        return data;
+      },
+      findFirst: async ({ where }: { where: { provider: string; error?: null } }) =>
+        logs.find(row => row.provider === where.provider &&
+          (where.error === undefined || row.error == null)) ?? null,
+    },
+  },
+}));
+
+it('isolates successes and errors across categories and ignores ambiguous legacy history', async () => {
+  logs.unshift({ provider: 'shared', modelsFound: ['old'] });
+  const image = fetchRunHistory('image', 'shared');
+  image.record([{ modelId: 'photo' }]);
+  await image.success([], ['photo']);
+  for (const category of ['tts', 'stt', 'text', 'music', 'avatar', 'video'] as const) {
+    const run = fetchRunHistory(category, 'shared');
+    expect(await run.latest()).toBeNull();
+    await run.failure('unavailable');
+    expect(await run.latest()).toMatchObject({
+      provider: category + ':shared', error: 'unavailable', totalExtracted: 0,
+    });
+  }
+  expect(await image.latest()).toMatchObject({ provider: 'image:shared', modelsFound: ['photo'] });
+});
+
+it('counts approvals from each review stage once when comparing provider runs', async () => {
+  const previous = fetchRunHistory('video', 'studio');
+  previous.record([{ modelId: 'retry' }, { modelId: 'removed' }]);
+  await previous.success([], []);
+  await fetchRunHistory('video', 'studio').failure('timeout');
+  const next = fetchRunHistory('video', 'studio');
+  expect((await next.latest())?.error).toBe('timeout');
+  next.record([{ modelId: 'first' }]);
+  next.record([{ modelId: 'retry' }]);
+  next.record([{ modelId: 'arbitrated' }, { modelId: 'retry' }]);
+  const { missing, newModels } = await next.changes();
+  await next.success(missing, newModels);
+  expect(await next.latest()).toMatchObject({
+    modelsFound: ['first', 'retry', 'arbitrated'], totalExtracted: 3,
+    modelsMissing: ['removed'], modelsNew: ['first', 'arbitrated'],
+  });
+});
 
 const retired = [{ modelId: 'qwen3-max' }, { modelId: 'qwq-32b' }];
 
