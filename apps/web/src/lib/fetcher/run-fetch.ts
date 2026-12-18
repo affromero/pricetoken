@@ -18,7 +18,6 @@ import { checkTextPriceSanity } from './sanity-bounds';
 import { VERIFICATION_SYSTEM_PROMPT } from './verification-prompt';
 import { arbitrate } from './verify-with-retry';
 import { getFetcherConfig, parseArbitratorAgent } from '@/lib/fetcher-config';
-import { prisma } from '@/lib/prisma';
 import type { VerificationResult } from './verification-types';
 
 export interface FetchResult {
@@ -31,7 +30,7 @@ export interface FetchResult {
 }
 
 export interface FetchOptions {
-  retryFlagged?: boolean;
+  providers?: ReadonlySet<string>;
 }
 
 export async function runPricingFetch(options: FetchOptions = {}): Promise<FetchResult> {
@@ -50,24 +49,12 @@ export async function runPricingFetch(options: FetchOptions = {}): Promise<Fetch
   const startOfDay = new Date(new Date().toISOString().split('T')[0] + 'T00:00:00Z');
 
   for (const [providerId, config] of Object.entries(PRICING_PROVIDERS)) {
+    if (options.providers && !options.providers.has(providerId)) continue;
     const history = fetchRunHistory('text', providerId);
     try {
-      // Skip providers that already have a successful run today
-      const todayRun = await history.latest();
-      if (todayRun && todayRun.createdAt >= startOfDay && !todayRun.error && todayRun.totalExtracted > 0) {
-        if (options.retryFlagged) {
-          const flaggedCount = await prisma.modelPricingSnapshot.count({
-            where: { provider: providerId, source: 'flagged', createdAt: { gte: startOfDay } },
-          });
-          if (flaggedCount > 0) {
-            console.log(`${config.displayName}: ${flaggedCount} flagged model(s) today, retrying`);
-          } else {
-            console.log(`${config.displayName}: already verified today (no flagged), skipping`);
-            totalModels += todayRun.totalExtracted;
-            continue;
-          }
-        } else {
-          console.log(`${config.displayName}: already verified today (${todayRun.totalExtracted} models), skipping`);
+      if (!options.providers) {
+        const todayRun = await history.latest();
+        if (todayRun && todayRun.createdAt >= startOfDay && !todayRun.error && todayRun.totalExtracted > 0) {
           totalModels += todayRun.totalExtracted;
           continue;
         }

@@ -1,3 +1,4 @@
+import type { FetchOptions } from './run-fetch';
 import { STATIC_AVATAR_PRICING } from 'pricetoken';
 import { AVATAR_PROVIDERS, distinctHeyGenModels } from './avatar-providers';
 import { fetchPricingPage, fetchPricingPageWithBrowser } from './scraper';
@@ -27,7 +28,7 @@ export interface AvatarFetchResult {
   verificationResults: Map<string, AvatarVerificationResult>;
 }
 
-export async function runAvatarFetch(): Promise<AvatarFetchResult> {
+export async function runAvatarFetch(options: FetchOptions = {}): Promise<AvatarFetchResult> {
   await seedAvatarFromStatic(STATIC_AVATAR_PRICING);
 
   let totalModels = 0;
@@ -37,6 +38,7 @@ export async function runAvatarFetch(): Promise<AvatarFetchResult> {
   const verificationResults = new Map<string, AvatarVerificationResult>();
 
   for (const [providerId, config] of Object.entries(AVATAR_PROVIDERS)) {
+    if (options.providers && !options.providers.has(providerId)) continue;
     const history = fetchRunHistory('avatar', providerId);
     try {
       console.log(`Fetching avatar pricing for ${config.displayName}...`);

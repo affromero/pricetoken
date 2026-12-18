@@ -1,3 +1,4 @@
+import type { FetchOptions } from './run-fetch';
 import { STATIC_STT_PRICING } from 'pricetoken';
 import { STT_PROVIDERS } from './stt-providers';
 import { fetchPricingPage, fetchPricingPageWithBrowser } from './scraper';
@@ -27,7 +28,7 @@ export interface SttFetchResult {
   verificationResults: Map<string, SttVerificationResult>;
 }
 
-export async function runSttFetch(): Promise<SttFetchResult> {
+export async function runSttFetch(options: FetchOptions = {}): Promise<SttFetchResult> {
   await seedSttFromStatic(STATIC_STT_PRICING);
 
   let totalModels = 0;
@@ -37,6 +38,7 @@ export async function runSttFetch(): Promise<SttFetchResult> {
   const verificationResults = new Map<string, SttVerificationResult>();
 
   for (const [providerId, config] of Object.entries(STT_PROVIDERS)) {
+    if (options.providers && !options.providers.has(providerId)) continue;
     const history = fetchRunHistory('stt', providerId);
     try {
       console.log(`Fetching STT pricing for ${config.displayName}...`);
