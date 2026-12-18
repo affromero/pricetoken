@@ -41,7 +41,9 @@ IMPORTANT — use these exact modelId values when extracting:
   Note: Deepgram may list separate pricing for Growth vs Pay-as-you-go plans. Create separate entries for each.
   For Flux TTS use deepgram-flux-tts-payg and deepgram-flux-tts-growth for the published plan rates. Also emit deepgram-flux-tts at the pay-as-you-go rate when listed. Use input characters only. Exclude temporary credits and Flux speech recognition prices per minute.
 - FAL: fal-dia-tts, fal-kokoro, fal-f5-tts, fal-orpheus-tts, fal-chatterboxhd, fal-xai-tts, fal-tada-1b, fal-tada-3b
-- Cartesia: cartesia-sonic-3, cartesia-sonic-turbo
+- Cartesia Sonic-3.6: cartesia-sonic-3-6-pro, cartesia-sonic-3-6-startup, cartesia-sonic-3-6-scale.
+  Use only explicit model credit overages for each plan. Confirm Sonic uses one credit per character.
+  Exclude blended subscription averages, voice agent charges, and generic Sonic IDs.
 - Mistral: Voxtral Mini TTS 3 (voxtral-mini-tts-3-0) → mistral-voxtral-mini-tts-3. Use Input USD per /M Chars as written. Treat aliases as one model. Exclude the deprecated 2603 model.
 - Replicate (Inworld): replicate-inworld-realtime-tts-2. Multiply the current USD rate per thousand input characters by 1000. Ignore historical prices in price cut notes.
 
