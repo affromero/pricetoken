@@ -32,6 +32,7 @@ export async function fetchPricingPage(url: string): Promise<string> {
   }
 
   const html = await res.text();
+  if (url === 'https://docs.grok.com/developers/models.md#image') return html;
   if (url === 'https://docs.grok.com/developers/models.md') {
     // HTML stripping would consume Markdown comparisons like "< 200k".
     const table = html.split('### Text API Pricing')[1]?.trim().split(/\r?\n\s*\r?\n/)[0];

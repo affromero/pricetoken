@@ -40,6 +40,8 @@ it('skips weekly collection, carry and validation for retired image IDs', async 
   findMany.mockResolvedValueOnce(retired);
   const known = await getKnownImageModelIds();
   expect(known.has('imagen-4-standard')).toBe(true);
+  expect(known.has('grok-imagine-image-2.0')).toBe(true);
+  expect(known.has('grok-imagine-image-pro')).toBe(false);
   for (const model of retired) expect(known.has(model.modelId)).toBe(false);
   findMany.mockResolvedValueOnce(retired).mockResolvedValueOnce([]);
   expect(await carryForwardMissingImages()).toBe(0);

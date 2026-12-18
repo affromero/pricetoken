@@ -56,9 +56,22 @@ export const IMAGE_PRICING_PROVIDERS: Record<string, ImageProviderConfig> = {
     fallbackUrls: ['https://docs.ideogram.ai/api-reference/generate'],
   },
   xai: {
-    url: 'https://docs.x.ai/docs/models',
+    url: 'https://docs.grok.com/developers/models.md#image',
     displayName: 'xAI',
-    requiresBrowser: true,
-    fallbackUrls: ['https://docs.x.ai/docs/api-reference#image-generation'],
   },
 };
+
+export function grokImageRows(page: string): Map<string, number> {
+  const table = page.split('### Image & Video Pricing')[1]?.trim().split(/\r?\n\s*\r?\n/)[0] ?? '';
+  const prices = new Map<string, number>();
+  for (const line of table.split(/\r?\n/)) {
+    const row = /^\| (grok-imagine-image(?:-2\.0)?) \| \$(\d+\.\d+) \/ image \|$/.exec(line);
+    if (!row) continue;
+    const id = row[1]!;
+    const price = Number(row[2]);
+    if (prices.has(id) || !Number.isFinite(price) || price <= 0) throw new Error('Invalid Grok image price');
+    prices.set(id, price);
+  }
+  if (prices.size !== 2) throw new Error('Incomplete Grok image pricing');
+  return prices;
+}

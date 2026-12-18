@@ -1,4 +1,4 @@
-import { IMAGE_PRICING_PROVIDERS } from './image-providers';
+import { grokImageRows, IMAGE_PRICING_PROVIDERS } from './image-providers';
 import { fetchPricingPage, fetchPricingPageWithBrowser } from './scraper';
 import { extractImagePricing } from './image-extractor';
 import {
@@ -71,6 +71,10 @@ export async function runImagePricingFetch(options: FetchOptions = {}): Promise<
         ? await fetchPricingPageWithBrowser(config.url, config.browserOptions)
         : await fetchPricingPage(config.url);
 
+      const grokPrices = providerId === 'xai' ? grokImageRows(pageText) : undefined;
+      if (grokPrices) {
+        pageText = pageText.split(/\r?\n/).filter((line) => line.startsWith('| grok-imagine-image')).join('\n');
+      }
       console.log(`Extracting image pricing for ${config.displayName}...`);
       let extraction = await extractImagePricing(providerId, pageText);
       if (extraction.models.length === 0) {
@@ -116,6 +120,12 @@ export async function runImagePricingFetch(options: FetchOptions = {}): Promise<
 
       // Filter out unknown modelIds (AI hallucinations)
       const knownModels = extraction.models.filter((m) => knownIds.has(m.modelId));
+      if (grokPrices && (knownModels.length !== grokPrices.size ||
+          [...grokPrices].some(([id, price]) => !knownModels.some(
+            (model) => model.modelId === id && model.pricePerImage === price
+          )))) {
+        throw new Error('Grok image extraction does not match both published rates');
+      }
       const unknownCount = extraction.models.length - knownModels.length;
       if (unknownCount > 0) {
         const unknownIds = extraction.models
