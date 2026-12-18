@@ -242,6 +242,33 @@ models:
     supportedLanguages: null
     status: active
     launchDate: "2025-04-15"
+  - modelId: deepgram-flux-tts
+    provider: deepgram
+    displayName: Deepgram Flux TTS
+    costPerMChars: 45
+    voiceType: neural
+    maxCharacters: null
+    supportedLanguages: null
+    status: active
+    launchDate: "2026-08-12"
+  - modelId: deepgram-flux-tts-growth
+    provider: deepgram
+    displayName: Deepgram Flux TTS (Growth)
+    costPerMChars: 40.5
+    voiceType: neural
+    maxCharacters: null
+    supportedLanguages: null
+    status: active
+    launchDate: "2026-08-12"
+  - modelId: deepgram-flux-tts-payg
+    provider: deepgram
+    displayName: Deepgram Flux TTS (Pay As You Go)
+    costPerMChars: 45
+    voiceType: neural
+    maxCharacters: null
+    supportedLanguages: null
+    status: active
+    launchDate: "2026-08-12"
   - modelId: elevenlabs-flash
     provider: elevenlabs
     displayName: ElevenLabs Flash

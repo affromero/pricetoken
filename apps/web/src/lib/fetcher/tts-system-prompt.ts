@@ -39,6 +39,7 @@ IMPORTANT — use these exact modelId values when extracting:
 - ElevenLabs: elevenlabs-v3, elevenlabs-multilingual-v2, elevenlabs-flash, elevenlabs-standard
 - Deepgram: deepgram-aura-1, deepgram-aura-1-growth, deepgram-aura-1-payg, deepgram-aura-2, deepgram-aura-2-growth, deepgram-aura-2-payg, deepgram-aura-2-realtime, deepgram-aura-asteria
   Note: Deepgram may list separate pricing for Growth vs Pay-as-you-go plans. Create separate entries for each.
+  For Flux TTS use deepgram-flux-tts-payg and deepgram-flux-tts-growth for the published plan rates. Also emit deepgram-flux-tts at the pay-as-you-go rate when listed. Use input characters only. Exclude temporary credits and Flux speech recognition prices per minute.
 - FAL: fal-dia-tts, fal-kokoro, fal-f5-tts, fal-orpheus-tts, fal-chatterboxhd, fal-xai-tts, fal-tada-1b, fal-tada-3b
 - Cartesia: cartesia-sonic-3, cartesia-sonic-turbo
 - Mistral: Voxtral Mini TTS 3 (voxtral-mini-tts-3-0) → mistral-voxtral-mini-tts-3. Use Input USD per /M Chars as written. Treat aliases as one model. Exclude the deprecated 2603 model.

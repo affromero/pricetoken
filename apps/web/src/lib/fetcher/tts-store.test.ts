@@ -4,10 +4,30 @@ import { TTS_PROVIDERS, validateInworldRate, validateVoxtralRate } from './tts-p
 import { TTS_SYSTEM_PROMPT } from './tts-system-prompt';
 import { carryForwardMissingTts, getLatestTtsPricing, registryValidateCarriedTts } from './tts-store';
 
-const { query, findMany } = vi.hoisted(() => ({ query: vi.fn(), findMany: vi.fn() }));
-vi.mock('@/lib/prisma', () => ({
-  prisma: { $queryRaw: query, ttsPricingSnapshot: { findMany } },
+const { query, findMany, updateMany } = vi.hoisted(() => ({
+  query: vi.fn(), findMany: vi.fn(), updateMany: vi.fn(),
 }));
+vi.mock('@/lib/prisma', () => ({
+  prisma: { $queryRaw: query, ttsPricingSnapshot: { findMany, updateMany } },
+}));
+
+it('checks Flux TTS default and plan rates per million input characters', async () => {
+  const rows = [
+    ['deepgram-flux-tts', 45],
+    ['deepgram-flux-tts-payg', 45],
+    ['deepgram-flux-tts-growth', 40.5],
+  ] as const;
+  const snapshots = rows.map(([modelId, costPerMChars]) => ({
+    id: modelId, modelId, provider: 'deepgram', source: 'carried', costPerMChars, createdAt: new Date(),
+  }));
+  for (const [id] of rows) expect(TTS_SYSTEM_PROMPT).toContain(id);
+  findMany.mockResolvedValueOnce(snapshots);
+  expect(await registryValidateCarriedTts()).toEqual({ validated: 3, unvalidated: 0 });
+  findMany.mockResolvedValueOnce(snapshots.map(row => ({
+    ...row, costPerMChars: row.costPerMChars === 45 ? 40.5 : 45,
+  })));
+  expect(await registryValidateCarriedTts()).toEqual({ validated: 0, unvalidated: 3 });
+});
 
 it('checks the current Inworld character rate independently of the old price', () => {
   const page = '$0.025 per thousand input characters Price cut: $35/M → $25/M';
