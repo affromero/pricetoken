@@ -184,7 +184,23 @@ export async function fetchPricingPageWithBrowser(
       if (!/Kling/i.test(rows) || !/\$\d+(?:\.\d+)?\/s/.test(rows) || /Units\/s/i.test(rows)) {
         throw new Error('Missing Kling USD video rates');
       }
-      return rows;
+      // Model limits and API names from https://kling.ai/llms.txt.
+      // Only attach metadata for exact models present in the live balance table.
+      const limits = [
+        ['Kling 3.0', 'Kling 3.0 (API kling-v3) maximum duration 15 seconds. PriceToken tracks both aliases kling-3.0-1080p and kling-v3-1080p.'],
+        ['Kling 3.0 Omni', 'Kling 3.0 Omni (API kling-v3-omni) maximum duration 15 seconds.'],
+        ['Kling O1', 'Kling O1 (API kling-video-o1) maximum duration 10 seconds.'],
+      ] as const;
+      const names = new Set(rows.split('\n').map(line => line.split(' | ')[0]));
+      const present = limits.filter(([name]) => names.has(name));
+      if (!present.length || !rows.includes('Price (1080p)')) {
+        throw new Error('Missing tracked Kling 1080p table');
+      }
+      return [
+        rows,
+        'Kling 1080p base rates exclude native audio and video input. Use the Price (1080p) column.',
+        ...present.map(([, description]) => description),
+      ].join('\n');
     }
     if (waitForSelector) {
       try {
