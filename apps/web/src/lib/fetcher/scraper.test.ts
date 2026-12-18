@@ -113,6 +113,35 @@ describe('fetchPricingPage', () => {
     }
   });
 
+  it('pairs only the base Grok video rate with the text generation duration', async () => {
+    const config = VIDEO_PROVIDERS.xai!;
+    expect(config.requiresBrowser).toBeUndefined();
+    const base = '| grok-imagine-video | $0.050 / sec |';
+    const table = ['### Image & Video Pricing', '', '| Model | Cost |', '| --- | --- |',
+      '| grok-imagine-image | $0.02 / image |', '| grok-imagine-video-1.5 | $0.080 / sec |',
+      base, '| grok-imagine-video-1.5-lite | $0.020 / sec |'].join('\r\n');
+    const guide = '### Duration\n\nSet `duration` from 1 to 15 seconds; reference allows up to 10 seconds.';
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    const read = (prices: string, duration: string) => {
+      fetch.mockResolvedValueOnce(new Response(prices)).mockResolvedValueOnce(new Response(duration));
+      return fetchPricingPage(config.url);
+    };
+    try {
+      expect(await read(table, guide)).toBe('grok-imagine-video text to video $0.050 per second, maximum duration 15 seconds');
+      for (const invalid of [table.replace(base, ''), table.replace('###', '##'), table + '\n' + table,
+        table + '\n' + base, table + '\n' + base.replace('sec', 'min'), table.replace('0.050', '0.000'),
+        table.replace(base, base.replace('sec', 'min'))]) {
+        await expect(read(invalid, guide)).rejects.toThrow('Invalid Grok video pricing');
+      }
+      for (const invalid of ['', guide.replace('15 seconds', '15 minutes'), guide + '\n' + guide]) {
+        await expect(read(table, invalid)).rejects.toThrow('Invalid Grok video duration');
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('keeps both Grok image prices separate from text and video rates', async () => {
     const base = '| grok-imagine-image | $0.02 / image |';
     const newer = '| grok-imagine-image-2.0 | $0.04 / image |';
