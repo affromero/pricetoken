@@ -91,10 +91,8 @@ export const VIDEO_PROVIDERS: Record<string, ProviderConfig> = {
     browserOptions: { waitMs: 8000, scrollToBottom: true },
   },
   ltx: {
-    url: 'https://docs.ltx.video/pricing',
+    url: 'https://docs.ltx.io/pricing.md',
     displayName: 'LTX (Lightricks)',
-    requiresBrowser: true,
-    browserOptions: { waitMs: 8000, scrollToBottom: true },
   },
   xai: {
     url: 'https://docs.x.ai/developers/models',
