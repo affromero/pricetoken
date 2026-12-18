@@ -3,7 +3,7 @@ import { prisma } from '@/lib/prisma';
 import type { MusicModelPricing, MusicModelHistory, MusicPriceHistoryPoint } from 'pricetoken';
 import { STATIC_MUSIC_PRICING } from 'pricetoken';
 import type { ExtractedMusicModel } from './music-extractor';
-import { carrySource, findOriginalSnapshot, type RegistryValidationResult } from './store';
+import { carrySource, findOriginalSnapshot, pendingCarries, type RegistryValidationResult } from './store';
 import { computeConfidenceScore, confidenceLevelFromScore, computeFreshness } from '@/lib/confidence';
 
 const retiredModels = new Set(
@@ -315,10 +315,10 @@ export async function carryForwardMissingMusic(): Promise<number> {
 export async function registryValidateCarriedMusic(): Promise<RegistryValidationResult> {
   const startOfDay = new Date(new Date().toISOString().split('T')[0] + 'T00:00:00Z');
 
-  const carriedSnapshots = await prisma.musicPricingSnapshot.findMany({
-    where: { source: 'carried', createdAt: { gte: startOfDay } },
-    select: { id: true, provider: true, modelId: true, costPerMinute: true },
-  });
+  const carriedSnapshots = pendingCarries(await prisma.musicPricingSnapshot.findMany({
+    where: { createdAt: { gte: startOfDay, lt: new Date(startOfDay.getTime() + 86_400_000) } },
+    select: { id: true, provider: true, modelId: true, source: true, createdAt: true, costPerMinute: true },
+  }));
 
   if (carriedSnapshots.length === 0) return { validated: 0, unvalidated: 0 };
 

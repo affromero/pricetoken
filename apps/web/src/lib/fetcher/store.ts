@@ -401,16 +401,36 @@ export function fetchRunHistory(category: PricingCategory, providerId: string) {
   };
 }
 
+export function pendingCarries<T extends {
+  provider: string; modelId: string; source: string; createdAt: Date;
+}>(rows: readonly T[]): T[] {
+  // A retry may have verified a carried price later in the same UTC day.
+  // Preserve history and require an unambiguous latest verification.
+  const latest = new Map<string, { time: number; verified: boolean }>();
+  const key = (row: T) => JSON.stringify([row.provider, row.modelId]);
+  for (const row of rows) {
+    const id = key(row);
+    const previous = latest.get(id);
+    const time = row.createdAt.getTime();
+    if (!previous || time > previous.time) {
+      latest.set(id, { time, verified: row.source === 'verified' });
+    } else if (time === previous.time) {
+      previous.verified = false;
+    }
+  }
+  return rows.filter(row => row.source === 'carried' && !latest.get(key(row))?.verified);
+}
+
 /** Validate today's carried snapshots against the YAML registry.
  *  Matches → upgrade to source='admin', confidence='high'.
  *  Mismatches or not in registry → downgrade to confidence='low'. */
 export async function registryValidateCarried(): Promise<RegistryValidationResult> {
   const startOfDay = new Date(new Date().toISOString().split('T')[0] + 'T00:00:00Z');
 
-  const carriedSnapshots = await prisma.modelPricingSnapshot.findMany({
-    where: { source: 'carried', createdAt: { gte: startOfDay } },
-    select: { id: true, modelId: true, inputPerMTok: true, outputPerMTok: true },
-  });
+  const carriedSnapshots = pendingCarries(await prisma.modelPricingSnapshot.findMany({
+    where: { createdAt: { gte: startOfDay, lt: new Date(startOfDay.getTime() + 86_400_000) } },
+    select: { id: true, provider: true, modelId: true, source: true, createdAt: true, inputPerMTok: true, outputPerMTok: true },
+  }));
 
   if (carriedSnapshots.length === 0) return { validated: 0, unvalidated: 0 };
 

@@ -3,7 +3,7 @@ import { prisma } from '@/lib/prisma';
 import type { ImageModelPricing, ImageModelHistory, ImagePriceHistoryPoint } from 'pricetoken';
 import { STATIC_IMAGE_PRICING } from 'pricetoken';
 import { computeConfidenceScore, confidenceLevelFromScore, computeFreshness } from '@/lib/confidence';
-import { carrySource, findOriginalSnapshot, type RegistryValidationResult } from './store';
+import { carrySource, findOriginalSnapshot, pendingCarries, type RegistryValidationResult } from './store';
 
 const retiredModels = new Set(
   STATIC_IMAGE_PRICING.filter((model) => model.status === 'deprecated').map((model) => model.modelId)
@@ -306,10 +306,10 @@ export async function carryForwardMissingImages(): Promise<number> {
 export async function registryValidateCarriedImages(): Promise<RegistryValidationResult> {
   const startOfDay = new Date(new Date().toISOString().split('T')[0] + 'T00:00:00Z');
 
-  const carriedSnapshots = await prisma.imagePricingSnapshot.findMany({
-    where: { source: 'carried', createdAt: { gte: startOfDay } },
-    select: { id: true, modelId: true, pricePerImage: true },
-  });
+  const carriedSnapshots = pendingCarries(await prisma.imagePricingSnapshot.findMany({
+    where: { createdAt: { gte: startOfDay, lt: new Date(startOfDay.getTime() + 86_400_000) } },
+    select: { id: true, provider: true, modelId: true, source: true, createdAt: true, pricePerImage: true },
+  }));
 
   if (carriedSnapshots.length === 0) return { validated: 0, unvalidated: 0 };
 

@@ -4,7 +4,7 @@ import type { TtsModelPricing, TtsModelHistory, TtsPriceHistoryPoint } from 'pri
 import { STATIC_TTS_PRICING } from 'pricetoken';
 import type { ExtractedTtsModel } from './tts-extractor';
 import { computeConfidenceScore, confidenceLevelFromScore, computeFreshness } from '@/lib/confidence';
-import { carrySource, findOriginalSnapshot, type RegistryValidationResult } from './store';
+import { carrySource, findOriginalSnapshot, pendingCarries, type RegistryValidationResult } from './store';
 import { TTS_PROVIDERS } from './tts-providers';
 
 const retiredModels = new Set(
@@ -290,10 +290,10 @@ export async function carryForwardMissingTts(): Promise<number> {
 export async function registryValidateCarriedTts(): Promise<RegistryValidationResult> {
   const startOfDay = new Date(new Date().toISOString().split('T')[0] + 'T00:00:00Z');
 
-  const carriedSnapshots = await prisma.ttsPricingSnapshot.findMany({
-    where: { source: 'carried', createdAt: { gte: startOfDay } },
-    select: { id: true, modelId: true, costPerMChars: true },
-  });
+  const carriedSnapshots = pendingCarries(await prisma.ttsPricingSnapshot.findMany({
+    where: { createdAt: { gte: startOfDay, lt: new Date(startOfDay.getTime() + 86_400_000) } },
+    select: { id: true, provider: true, modelId: true, source: true, createdAt: true, costPerMChars: true },
+  }));
 
   if (carriedSnapshots.length === 0) return { validated: 0, unvalidated: 0 };
 

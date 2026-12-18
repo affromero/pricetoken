@@ -3,7 +3,7 @@ import { prisma } from '@/lib/prisma';
 import type { VideoModelPricing, VideoModelHistory, VideoPriceHistoryPoint } from 'pricetoken';
 import { STATIC_VIDEO_PRICING } from 'pricetoken';
 import type { ExtractedVideoModel } from './video-extractor';
-import { carrySource, findOriginalSnapshot, type RegistryValidationResult } from './store';
+import { carrySource, findOriginalSnapshot, pendingCarries, type RegistryValidationResult } from './store';
 import { computeConfidenceScore, confidenceLevelFromScore, computeFreshness } from '@/lib/confidence';
 
 // Retire exact registry IDs so independent reseller listings keep their own status.
@@ -303,10 +303,10 @@ export async function carryForwardMissingVideo(): Promise<number> {
 export async function registryValidateCarriedVideo(): Promise<RegistryValidationResult> {
   const startOfDay = new Date(new Date().toISOString().split('T')[0] + 'T00:00:00Z');
 
-  const carriedSnapshots = await prisma.videoPricingSnapshot.findMany({
-    where: { source: 'carried', createdAt: { gte: startOfDay } },
-    select: { id: true, modelId: true, costPerMinute: true },
-  });
+  const carriedSnapshots = pendingCarries(await prisma.videoPricingSnapshot.findMany({
+    where: { createdAt: { gte: startOfDay, lt: new Date(startOfDay.getTime() + 86_400_000) } },
+    select: { id: true, provider: true, modelId: true, source: true, createdAt: true, costPerMinute: true },
+  }));
 
   if (carriedSnapshots.length === 0) return { validated: 0, unvalidated: 0 };
 

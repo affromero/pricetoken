@@ -4,7 +4,7 @@ import type { SttModelPricing, SttModelHistory, SttPriceHistoryPoint } from 'pri
 import { STATIC_STT_PRICING } from 'pricetoken';
 import type { ExtractedSttModel } from './stt-extractor';
 import { computeConfidenceScore, confidenceLevelFromScore, computeFreshness } from '@/lib/confidence';
-import { carrySource, findOriginalSnapshot, type RegistryValidationResult } from './store';
+import { carrySource, findOriginalSnapshot, pendingCarries, type RegistryValidationResult } from './store';
 
 export async function saveSttSnapshots(
   provider: string,
@@ -280,10 +280,10 @@ export async function carryForwardMissingStt(): Promise<number> {
 export async function registryValidateCarriedStt(): Promise<RegistryValidationResult> {
   const startOfDay = new Date(new Date().toISOString().split('T')[0] + 'T00:00:00Z');
 
-  const carriedSnapshots = await prisma.sttPricingSnapshot.findMany({
-    where: { source: 'carried', createdAt: { gte: startOfDay } },
-    select: { id: true, modelId: true, costPerMinute: true },
-  });
+  const carriedSnapshots = pendingCarries(await prisma.sttPricingSnapshot.findMany({
+    where: { createdAt: { gte: startOfDay, lt: new Date(startOfDay.getTime() + 86_400_000) } },
+    select: { id: true, provider: true, modelId: true, source: true, createdAt: true, costPerMinute: true },
+  }));
 
   if (carriedSnapshots.length === 0) return { validated: 0, unvalidated: 0 };
 
