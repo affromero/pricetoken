@@ -20,7 +20,6 @@ Return a JSON array of objects with these fields:
 
 IMPORTANT — use these exact modelId values when extracting:
 - Google: imagen-3, imagen-4-fast, imagen-4-standard, imagen-4-ultra
-- Stability AI: sd-3.5-large, sd-3.5-large-turbo, stable-image-ultra, stable-image-core
 - BFL (FLUX.1): flux-1.1-pro, flux-1.1-pro-ultra, flux-1.1-pro-raw, flux-1-kontext-pro, flux-1-kontext-max, flux-1-fill-pro
 - BFL (FLUX.2): flux-2-klein-4b, flux-2-klein-9b, flux-2-pro, flux-2-flex
 - Recraft: recraft-v4-raster, recraft-v4-vector
@@ -29,7 +28,7 @@ IMPORTANT — use these exact modelId values when extracting:
 - Ideogram: ideogram-v3, ideogram-v3-turbo
 - xAI: grok-imagine-image, grok-imagine-image-2.0
 
-Map display names to these IDs. For example: "FLUX 1.1 Pro" → "flux-1.1-pro", "SD 3.5 Large" → "sd-3.5-large", "Recraft V4" → "recraft-v4-raster".
+Map display names to these IDs. For example: "FLUX 1.1 Pro" → "flux-1.1-pro", "Recraft V4" → "recraft-v4-raster".
 If you find a model NOT in this list, create a new entry following the naming pattern above.
 
 Only include image generation models. Skip text, embedding, audio, and video models.

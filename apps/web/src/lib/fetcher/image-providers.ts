@@ -13,11 +13,6 @@ export const IMAGE_PRICING_PROVIDERS: Record<string, ImageProviderConfig> = {
     url: 'https://cloud.google.com/model-garden/pricing#imagen',
     displayName: 'Google Cloud Imagen',
   },
-  stability: {
-    url: 'https://platform.stability.ai/pricing',
-    displayName: 'Stability AI',
-    requiresBrowser: true,
-  },
   bfl: {
     url: 'https://docs.bfl.ml/quick_start/pricing',
     displayName: 'Black Forest Labs',

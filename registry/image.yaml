@@ -574,7 +574,7 @@ models:
       - png
       - jpeg
       - webp
-    status: active
+    status: deprecated
     launchDate: "2024-10-22"
   - modelId: sd-3.5-large-turbo
     provider: stability
@@ -588,7 +588,7 @@ models:
       - png
       - jpeg
       - webp
-    status: active
+    status: deprecated
     launchDate: "2024-10-22"
   - modelId: seedream-4.5
     provider: bytedance
@@ -615,7 +615,7 @@ models:
       - png
       - jpeg
       - webp
-    status: active
+    status: deprecated
     launchDate: "2024-04-01"
   - modelId: stable-image-ultra
     provider: stability
@@ -629,5 +629,5 @@ models:
       - png
       - jpeg
       - webp
-    status: active
+    status: deprecated
     launchDate: "2024-04-01"
