@@ -29,6 +29,23 @@ it('requires three explicit Cartesia overage prices and one credit per character
   expect(() => validateCartesiaRates(page, rows.map(row => ({ ...row, costPerMChars: 37.38 })))).toThrow();
 });
 
+it('validates carried Cartesia overages only for the named provider and plan', async () => {
+  const pro = {
+    id: 'pro', provider: 'cartesia', modelId: 'cartesia-sonic-3-6-pro',
+    source: 'carried', costPerMChars: 65, createdAt: new Date(),
+  };
+  const startup = { ...pro, id: 'startup', modelId: 'cartesia-sonic-3-6-startup', costPerMChars: 45 };
+  const scale = { ...pro, id: 'scale', modelId: 'cartesia-sonic-3-6-scale', costPerMChars: 38 };
+  findMany.mockResolvedValueOnce([pro, startup, scale]);
+  expect(await registryValidateCarriedTts()).toEqual({ validated: 3, unvalidated: 0 });
+  findMany.mockResolvedValueOnce([
+    { ...pro, provider: 'other' },
+    { ...startup, costPerMChars: pro.costPerMChars },
+    { ...scale, modelId: 'cartesia-sonic-3-6' },
+  ]);
+  expect(await registryValidateCarriedTts()).toEqual({ validated: 0, unvalidated: 3 });
+});
+
 it('checks Flux TTS default and plan rates per million input characters', async () => {
   const rows = [
     ['deepgram-flux-tts', 45],

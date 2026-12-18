@@ -307,7 +307,7 @@ export async function registryValidateCarriedTts(): Promise<RegistryValidationRe
   for (const snap of carriedSnapshots) {
     if (retiredModels.has(snap.modelId)) continue;
     const reg = registryByModel.get(snap.modelId);
-    if (reg && reg.costPerMChars === snap.costPerMChars) {
+    if (reg && reg.provider === snap.provider && reg.costPerMChars === snap.costPerMChars) {
       matchIds.push(snap.id);
     } else {
       mismatchIds.push(snap.id);
