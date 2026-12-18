@@ -1,3 +1,4 @@
+import { hasVerifiedEquivalent } from './verified-equivalent';
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import type { AvatarModelPricing, AvatarModelHistory, AvatarPriceHistoryPoint } from 'pricetoken';
@@ -62,10 +63,15 @@ export async function saveAvatarSnapshots(
 export async function registryValidateCarriedAvatar(): Promise<RegistryValidationResult> {
   const startOfDay = new Date(new Date().toISOString().split('T')[0] + 'T00:00:00Z');
 
-  const carriedSnapshots = pendingCarries(await prisma.avatarPricingSnapshot.findMany({
+  const rows = await prisma.avatarPricingSnapshot.findMany({
     where: { createdAt: { gte: startOfDay, lt: new Date(startOfDay.getTime() + 86_400_000) } },
-    select: { id: true, provider: true, modelId: true, source: true, createdAt: true, costPerMinute: true },
-  }));
+    select: {
+      id: true, provider: true, modelId: true, source: true, createdAt: true,
+      costPerMinute: true, agentTotal: true, resolution: true,
+      avatarType: true, qualityMode: true, lipSync: true,
+    },
+  });
+  const carriedSnapshots = pendingCarries(rows).filter(row => !hasVerifiedEquivalent(row, rows));
 
   if (carriedSnapshots.length === 0) return { validated: 0, unvalidated: 0 };
 
