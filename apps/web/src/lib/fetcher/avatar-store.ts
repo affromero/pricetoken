@@ -91,7 +91,9 @@ export async function registryValidateCarriedAvatar(): Promise<RegistryValidatio
 
   for (const snap of carriedSnapshots) {
     const reg = registryByModel.get(snap.modelId);
-    if (reg && reg.costPerMinute === snap.costPerMinute) {
+    if (reg && reg.provider === snap.provider && reg.costPerMinute === snap.costPerMinute &&
+        reg.avatarType === snap.avatarType && reg.resolution === snap.resolution &&
+        reg.qualityMode === snap.qualityMode && reg.lipSync === snap.lipSync) {
       matchIds.push(snap.id);
     } else {
       mismatchIds.push(snap.id);

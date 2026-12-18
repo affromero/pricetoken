@@ -5,10 +5,38 @@ import {
   registryValidateCarriedAvatar, saveAvatarSnapshots, seedAvatarFromStatic,
 } from './avatar-store';
 
-const { query, findMany } = vi.hoisted(() => ({ query: vi.fn(), findMany: vi.fn() }));
-vi.mock('@/lib/prisma', () => ({
-  prisma: { $queryRaw: query, avatarPricingSnapshot: { findMany } },
+const { query, findMany, updateMany } = vi.hoisted(() => ({
+  query: vi.fn(), findMany: vi.fn(), updateMany: vi.fn(),
 }));
+vi.mock('@/lib/prisma', () => ({
+  prisma: { $queryRaw: query, avatarPricingSnapshot: { findMany, updateMany } },
+}));
+
+it('only promotes a carried rate for the same provider and avatar tier', async () => {
+  const entry = STATIC_AVATAR_PRICING.find(row => row.modelId === 'heygen-translation-precision')!;
+  const carry = { ...entry, source: 'carried', createdAt: new Date(), agentTotal: null };
+  const rows = [
+    { ...carry, id: 'match' },
+    { ...carry, id: 'provider', provider: 'another' },
+    { ...carry, id: 'audio', lipSync: false },
+    { ...carry, id: 'missing', lipSync: null },
+    { ...carry, id: 'type', avatarType: 'standard' },
+    { ...carry, id: 'quality', qualityMode: 'premium' },
+    { ...carry, id: 'resolution', resolution: '480p' },
+    { ...carry, id: 'rate', costPerMinute: entry.costPerMinute + 1 },
+  ];
+  findMany.mockResolvedValueOnce(rows);
+  updateMany.mockImplementation(({ where, data }) => {
+    for (const row of rows) {
+      if (where.id.in.includes(row.id)) Object.assign(row, data);
+    }
+  });
+  expect(await registryValidateCarriedAvatar()).toEqual({ validated: 1, unvalidated: 7 });
+  expect(rows[0]).toMatchObject({ source: 'admin', confidence: 'high' });
+  for (const row of rows.slice(1)) {
+    expect(row).toMatchObject({ source: 'carried', confidence: 'low' });
+  }
+});
 
 const proofread = {
   modelId: 'heygen-translation-proofread', provider: 'heygen', displayName: 'Proofread',
