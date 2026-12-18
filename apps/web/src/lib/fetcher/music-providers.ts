@@ -34,9 +34,4 @@ export const MUSIC_PROVIDERS: Record<string, ProviderConfig> = {
     displayName: 'Soundverse',
     requiresBrowser: false,
   },
-  sunoapi: {
-    url: 'https://sunoapi.org/billing',
-    displayName: 'SunoAPI.org',
-    requiresBrowser: true,
-  },
 };

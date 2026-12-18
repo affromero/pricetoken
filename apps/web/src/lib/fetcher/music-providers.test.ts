@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest';
-import { checkMusicSource, validateSoundverse } from './music-providers';
+import { STATIC_MUSIC_PRICING } from 'pricetoken';
+import { checkMusicSource, MUSIC_PROVIDERS, validateSoundverse } from './music-providers';
 import { registryValidateCarriedMusic } from './music-store';
 import { getCurrentMusicPricing, getCheapestMusicModel, getMusicProviderSummaries } from '../music-pricing-queries';
 
@@ -9,6 +10,11 @@ const { findMany, updateMany, query } = vi.hoisted(() => ({
 vi.mock('@/lib/prisma', () => ({
   prisma: { $queryRaw: query, musicPricingSnapshot: { findMany, updateMany } },
 }));
+
+it('schedules music pricing only for providers with current models', () => {
+  const current = STATIC_MUSIC_PRICING.filter((model) => model.status !== 'deprecated');
+  expect(new Set(Object.keys(MUSIC_PROVIDERS))).toEqual(new Set(current.map((model) => model.provider)));
+});
 
 it('preserves legacy Suno prices without recommending deprecated models', async () => {
   const createdAt = new Date('2026-01-01T00:00:00Z');
