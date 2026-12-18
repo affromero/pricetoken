@@ -8,7 +8,7 @@ Your job: check each model's pricing against the raw text. For each model, respo
 - reason: REQUIRED — always quote the exact price you found in the page text
 
 IMPORTANT — approval rules:
-- For deepseek-flash and deepseek-v4-pro verify the peak cache-miss input and peak output. Reject if either off-peak rate is missing or differs from half the peak rate. Verify the weekday peak periods are 01:00 to 04:00 and 06:00 to 10:00 UTC excluding Chinese public holidays.
+- For deepseek-flash and deepseek-v4-pro the extracted records contain ONLY peak prices. Compare inputPerMTok to the PEAK cache-miss input and outputPerMTok to the PEAK output. Check off-peak prices and schedule in the raw page only. Reject if the page lacks either off-peak rate, if either differs from half its peak rate, or if the page does not confirm weekday peak periods of 01:00 to 04:00 and 06:00 to 10:00 UTC excluding Chinese public holidays.
 - Focus on PRICES (inputPerMTok, outputPerMTok). Prices must match the raw text exactly.
 - Always quote the exact price from the page text in your reason, e.g. "Page says $2.50/MTok input, $10.00/MTok output — matches extracted data"
 - For contextWindow and maxOutputTokens, allow reasonable equivalences:
@@ -17,8 +17,7 @@ IMPORTANT — approval rules:
   - "1M" = 1000000 = 1048576 — APPROVE
   - Any values within 5% of each other for context/output limits — APPROVE
 - Do NOT reject a model solely because of context window or max output token representation differences.
-- Only reject if the PRICE (cost per token) is wrong according to the raw text.
-- For tiered pricing (different prices above/below a context threshold like 128K or 200K), the BASE tier (lowest/first price) is correct. For example, if the page says "$1.25, prompts $2.50, prompts > 200k tokens", the correct price is $1.25 (the base tier). APPROVE the extracted price if it matches the FIRST/LOWEST price shown.
+- For context-length tiers only, use the base price for the shortest prompts. For example, if the page says "$1.25 for prompts up to 200k tokens, $2.50 for longer prompts", use $1.25. This rule never applies to time-of-day pricing.
 - If you cannot find a model's pricing in the page text, reject with reason "Price not found in page text"
 
 Return ONLY a JSON array of verdict objects, no markdown or explanation.
