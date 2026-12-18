@@ -179,6 +179,33 @@ models:
     supportedLanguages: null
     status: active
     launchDate: "2025-02-01"
+  - modelId: cartesia-sonic-3-6-pro
+    provider: cartesia
+    displayName: Cartesia Sonic 3.6 Pro (overage)
+    costPerMChars: 65
+    voiceType: null
+    maxCharacters: null
+    supportedLanguages: null
+    status: active
+    launchDate: null
+  - modelId: cartesia-sonic-3-6-scale
+    provider: cartesia
+    displayName: Cartesia Sonic 3.6 Scale (overage)
+    costPerMChars: 38
+    voiceType: null
+    maxCharacters: null
+    supportedLanguages: null
+    status: active
+    launchDate: null
+  - modelId: cartesia-sonic-3-6-startup
+    provider: cartesia
+    displayName: Cartesia Sonic 3.6 Startup (overage)
+    costPerMChars: 45
+    voiceType: null
+    maxCharacters: null
+    supportedLanguages: null
+    status: active
+    launchDate: null
   - modelId: cartesia-sonic-turbo
     provider: cartesia
     displayName: Cartesia Sonic-Turbo
