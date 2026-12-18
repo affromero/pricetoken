@@ -1,6 +1,7 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import * as fs from 'node:fs';
 import { EventEmitter } from 'node:events';
+import { VIDEO_PROVIDERS } from './providers';
 import { fetchPricingPage, fetchPricingPageWithBrowser, stripHtml } from './scraper';
 import { grokImageRows, IMAGE_PRICING_PROVIDERS } from './image-providers';
 
@@ -49,6 +50,42 @@ describe('stripHtml', () => {
 });
 
 describe('fetchPricingPage', () => {
+  it('isolates registered LTX text-to-video rates and rejects ambiguous tables', async () => {
+    const page = [
+      '## Text-to-Video',
+      '| Model | Resolution | Cost per second |',
+      '| --- | --- | --- |',
+      '| **ltx-2-5-fast** | 1920x1080 | $0.13 |',
+      '| **ltx-2-3-fast** | 1280x720 | $0.03 |',
+      '| | 1920x1080 / 1080x1920 | \\$0.06 |',
+      '| | 3840x2160 | $0.24 |',
+      '| **ltx-2-3-pro** | 1280x720 | $0.04 |',
+      '| | 1920x1080 | $0.08 |',
+      '| | 3840x2160 | $0.32 |',
+      '## Image-to-Video',
+      '| **ltx-2-3-pro** | 3840x2160 | $0.99 |',
+    ].join('\n');
+    const config = VIDEO_PROVIDERS.ltx!;
+    expect(config.requiresBrowser).toBeUndefined();
+    const fetch = vi.fn(async () => new Response(page));
+    vi.stubGlobal('fetch', fetch);
+    try {
+      expect(await fetchPricingPage(config.url)).toBe([
+        'ltx-2.3-fast-1080p $0.06 per second, maximum duration 20 seconds',
+        'ltx-2.3-fast-4k $0.24 per second, maximum duration 10 seconds',
+        'ltx-2.3-pro-1080p $0.08 per second, maximum duration 10 seconds',
+        'ltx-2.3-pro-4k $0.32 per second, maximum duration 10 seconds',
+      ].join('\n'));
+      for (const broken of [page.replace('3840x2160', '2560x1440'),
+        page.replace('1280x720', '1920x1080'), page.replace('second', 'minute')]) {
+        fetch.mockResolvedValueOnce(new Response(broken));
+        await expect(fetchPricingPage(config.url)).rejects.toThrow('LTX');
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('keeps both Grok image prices separate from text and video rates', async () => {
     const base = '| grok-imagine-image | $0.02 / image |';
     const newer = '| grok-imagine-image-2.0 | $0.04 / image |';

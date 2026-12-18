@@ -32,6 +32,7 @@ export async function fetchPricingPage(url: string): Promise<string> {
   }
 
   const html = await res.text();
+  if (url === 'https://docs.ltx.io/pricing.md') return ltxPricing(html);
   if (url === 'https://docs.grok.com/developers/models.md#image') return html;
   if (url === 'https://docs.grok.com/developers/models.md') {
     // HTML stripping would consume Markdown comparisons like "< 200k".
@@ -52,6 +53,34 @@ export async function fetchPricingPage(url: string): Promise<string> {
     return imagenPricing(html);
   }
   return stripHtml(html);
+}
+
+function ltxPricing(markdown: string): string {
+  const section = markdown.split(/^## Text-to-Video\s*$/m)[1]?.split(/^## /m)[0];
+  const rows = section?.split(/\r?\n/).filter(line => line.startsWith('|')) ?? [];
+  if (rows[0]?.replace(/\s+/g, ' ') !== '| Model | Resolution | Cost per second |') {
+    throw new Error('Unexpected LTX text-to-video pricing table');
+  }
+  const rates = new Map<string, string>();
+  let model = '';
+  for (const row of rows.slice(2)) {
+    const [, label, resolution, price] = row.replace(/[\x60*\\]/g, '').split('|').map(cell => cell.trim());
+    if (label) model = label;
+    if (!/^ltx-2-3-(fast|pro)$/.test(model)) continue;
+    const size = resolution?.split(' ')[0];
+    if (size !== '1920x1080' && size !== '3840x2160') continue;
+    const id = model.replace('2-3', '2.3') + (size === '1920x1080' ? '-1080p' : '-4k');
+    if (!price || !/^\$\d+\.\d+$/.test(price) || rates.has(id)) {
+      throw new Error('Invalid or duplicate LTX video rate');
+    }
+    rates.set(id, price);
+  }
+  if (rates.size !== 4) throw new Error('Incomplete LTX video rates');
+  // Maximum text-to-video clip lengths from https://docs.ltx.io/models/ltx-2-3
+  return Array.from(rates, ([id, price]) => {
+    const seconds = id === 'ltx-2.3-fast-1080p' ? 20 : 10;
+    return `${id} ${price} per second, maximum duration ${seconds} seconds`;
+  }).join('\n');
 }
 
 function imagenPricing(html: string): string {
