@@ -8,7 +8,8 @@ Your job: check each model's pricing against the raw text. For each model, respo
 - reason: REQUIRED — always quote the exact price you found in the page text
 
 Pay special attention to:
-- Per-song to per-minute conversions (verify the assumed average song duration)
+- For soundverse-music, verify an estimate. Read the Royalty-Free v5 price in USD per track from the music generation table. PriceToken assumes four minutes per track for comparison. The provider only needs to publish the track rate. Require costPerMinute to equal that rate divided by four and pricingNote to identify the estimate, track rate, license, version and four-minute assumption. Reject missing evidence, a different tier or a note claiming a published per-minute rate. Quote the track rate and show the conversion in your reason.
+- For other per-song conversions, verify the assumed average song duration.
 - Credit-to-USD conversions (verify the credit price and credits-per-song are correct)
 - Official vs unofficial: SunoAPI.org is an unofficial third-party wrapper — verify official=false for it
 - pricingNote accuracy: if a conversion was needed, verify the note explains it correctly
