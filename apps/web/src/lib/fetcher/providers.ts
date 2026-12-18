@@ -93,10 +93,8 @@ export const VIDEO_PROVIDERS: Record<string, ProviderConfig> = {
     displayName: 'LTX (Lightricks)',
   },
   xai: {
-    url: 'https://docs.x.ai/developers/models',
+    url: 'https://docs.grok.com/developers/models.md#video',
     displayName: 'xAI',
-    requiresBrowser: true,
-    browserOptions: { waitMs: 8000, scrollToBottom: true },
   },
   replicate: {
     url: 'https://replicate.com/bytedance/seedance-1-pro-fast',
