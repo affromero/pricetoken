@@ -18,7 +18,24 @@ export function checkBrowserMemory(): void {
   }
 }
 
+const GROK_VIDEO = 'https://docs.grok.com/developers/models.md#video';
+const GROK_GENERATION = 'https://docs.grok.com/developers/model-capabilities/video/generation.md';
+
 export async function fetchPricingPage(url: string): Promise<string> {
+  if (url === GROK_VIDEO) {
+    const [page, guide] = await Promise.all([fetchSource(url), fetchSource(GROK_GENERATION)]);
+    const sections = page.split(/^### Image & Video Pricing\r?$/m);
+    const table = sections[1]?.trim().split(/\r?\n\s*\r?\n/)[0] ?? '';
+    const rows = table.split(/\r?\n/).filter(line => line.split('|')[1]?.trim() === 'grok-imagine-video');
+    const rate = /^\| grok-imagine-video \| \$(\d+\.\d+) \/ sec \|$/.exec(rows[0] ?? '')?.[1];
+    if (sections.length !== 2 || rows.length !== 1 || !rate || !Number.isFinite(Number(rate)) || Number(rate) <= 0) {
+      throw new Error('Invalid Grok video pricing');
+    }
+    const durations = guide.split(/^### Duration\r?$/m);
+    const seconds = /^Set `duration` from 1 to ([1-9]\d*) seconds[;.]/.exec(durations[1]?.trim() ?? '')?.[1];
+    if (durations.length !== 2 || !seconds) throw new Error('Invalid Grok video duration');
+    return 'grok-imagine-video text to video $' + rate + ' per second, maximum duration ' + seconds + ' seconds';
+  }
   if (url === 'https://dev.pika.art/llms/pika/pika-2.5/text-to-video') {
     const [text, image] = await Promise.all([fetchSource(url), fetchSource(url.replace('text-to-video', 'image-to-video'))]);
     const rate = pikaRate(text, 'text');
@@ -43,6 +60,7 @@ async function fetchSource(url: string): Promise<string> {
   }
 
   const html = await res.text();
+  if (url === GROK_VIDEO || url === GROK_GENERATION) return html;
   if (url.startsWith('https://dev.pika.art/llms/')) return html;
   if (url === 'https://docs.ltx.io/pricing.md') return ltxPricing(html);
   if (url === 'https://docs.grok.com/developers/models.md#image') return html;
