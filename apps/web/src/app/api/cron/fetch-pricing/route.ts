@@ -1,3 +1,4 @@
+import { assessRun } from '@/lib/fetcher/run-status';
 import { prisma } from '@/lib/prisma';
 import { runPricingFetch } from '@/lib/fetcher/run-fetch';
 import { deleteByPattern } from '@/lib/redis';
@@ -28,15 +29,11 @@ export async function GET(request: Request) {
   }
 
   try {
+    const start = new Date();
+    start.setUTCHours(0, 0, 0, 0);
     const result = await runPricingFetch();
 
-    const hasUnvalidated = (result.totalUnvalidated ?? 0) > 0;
-    const status =
-      result.errors.length === 0 && !hasUnvalidated
-        ? 'success'
-        : (result.totalModels > 0 || hasUnvalidated)
-          ? 'partial'
-          : 'failed';
+    const { status, modelsFlagged } = await assessRun('text', start, result);
 
     // Calculate verification cost from usage logs for this run
     const verificationCost = await getRecentVerificationCost();
@@ -47,7 +44,7 @@ export async function GET(request: Request) {
         status,
         providersRun: result.verificationResults.size + result.errors.length,
         modelsVerified: result.totalModels,
-        modelsFlagged: result.totalFlagged,
+        modelsFlagged,
         verificationCost,
         errors: result.errors,
       },
@@ -59,7 +56,7 @@ export async function GET(request: Request) {
     return apiSuccess({
       status,
       modelsVerified: result.totalModels,
-      modelsFlagged: result.totalFlagged,
+      modelsFlagged,
       errors: result.errors,
     });
   } catch (err) {

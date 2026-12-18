@@ -16,7 +16,6 @@ import { checkImagePriceSanity } from './sanity-bounds';
 import { IMAGE_VERIFICATION_SYSTEM_PROMPT } from './image-verification-prompt';
 import { arbitrate } from './verify-with-retry';
 import { getFetcherConfig, parseArbitratorAgent } from '@/lib/fetcher-config';
-import { prisma } from '@/lib/prisma';
 import type { ImageVerificationResult } from './image-verification-types';
 import type { FetchOptions } from './run-fetch';
 
@@ -43,24 +42,12 @@ export async function runImagePricingFetch(options: FetchOptions = {}): Promise<
   const startOfDay = new Date(new Date().toISOString().split('T')[0] + 'T00:00:00Z');
 
   for (const [providerId, config] of Object.entries(IMAGE_PRICING_PROVIDERS)) {
+    if (options.providers && !options.providers.has(providerId)) continue;
     const history = fetchRunHistory('image', providerId);
     try {
-      // Skip providers that already have a successful run today
-      const todayRun = await history.latest();
-      if (todayRun && todayRun.createdAt >= startOfDay && !todayRun.error && todayRun.totalExtracted > 0) {
-        if (options.retryFlagged) {
-          const flaggedCount = await prisma.imagePricingSnapshot.count({
-            where: { provider: providerId, source: 'flagged', createdAt: { gte: startOfDay } },
-          });
-          if (flaggedCount > 0) {
-            console.log(`${config.displayName}: ${flaggedCount} flagged image model(s) today, retrying`);
-          } else {
-            console.log(`${config.displayName}: already verified today (no flagged), skipping`);
-            totalModels += todayRun.totalExtracted;
-            continue;
-          }
-        } else {
-          console.log(`${config.displayName}: already verified today (${todayRun.totalExtracted} image models), skipping`);
+      if (!options.providers) {
+        const todayRun = await history.latest();
+        if (todayRun && todayRun.createdAt >= startOfDay && !todayRun.error && todayRun.totalExtracted > 0) {
           totalModels += todayRun.totalExtracted;
           continue;
         }

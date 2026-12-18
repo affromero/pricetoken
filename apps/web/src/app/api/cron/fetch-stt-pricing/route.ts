@@ -1,3 +1,4 @@
+import { assessRun } from '@/lib/fetcher/run-status';
 import { prisma } from '@/lib/prisma';
 import { runSttFetch } from '@/lib/fetcher/run-stt-fetch';
 import { deleteByPattern } from '@/lib/redis';
@@ -18,15 +19,11 @@ export async function GET(request: Request) {
   }
 
   try {
+    const start = new Date();
+    start.setUTCHours(0, 0, 0, 0);
     const result = await runSttFetch();
 
-    const hasUnvalidated = (result.totalUnvalidated ?? 0) > 0;
-    const status =
-      result.errors.length === 0 && !hasUnvalidated
-        ? 'success'
-        : (result.totalModels > 0 || hasUnvalidated)
-          ? 'partial'
-          : 'failed';
+    const { status, modelsFlagged } = await assessRun('stt', start, result);
 
     const verificationCost = await getRecentSttVerificationCost();
 
@@ -36,7 +33,7 @@ export async function GET(request: Request) {
         status,
         providersRun: result.verificationResults.size + result.errors.length,
         modelsVerified: result.totalModels,
-        modelsFlagged: result.totalFlagged,
+        modelsFlagged,
         verificationCost,
         errors: result.errors,
       },
@@ -47,7 +44,7 @@ export async function GET(request: Request) {
     return apiSuccess({
       status,
       modelsVerified: result.totalModels,
-      modelsFlagged: result.totalFlagged,
+      modelsFlagged,
       errors: result.errors,
     });
   } catch (err) {

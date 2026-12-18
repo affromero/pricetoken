@@ -17,7 +17,6 @@ import { checkVideoPriceSanity } from './sanity-bounds';
 import { VIDEO_VERIFICATION_SYSTEM_PROMPT } from './video-verification-prompt';
 import { arbitrate } from './verify-with-retry';
 import { getFetcherConfig, parseArbitratorAgent } from '@/lib/fetcher-config';
-import { prisma } from '@/lib/prisma';
 import type { VideoVerificationResult } from './video-verification-types';
 import type { FetchOptions } from './run-fetch';
 
@@ -44,24 +43,12 @@ export async function runVideoFetch(options: FetchOptions = {}): Promise<VideoFe
   const startOfDay = new Date(new Date().toISOString().split('T')[0] + 'T00:00:00Z');
 
   for (const [providerId, config] of Object.entries(VIDEO_PROVIDERS)) {
+    if (options.providers && !options.providers.has(providerId)) continue;
     const history = fetchRunHistory('video', providerId);
     try {
-      // Skip providers that already have a successful run today
-      const todayRun = await history.latest();
-      if (todayRun && todayRun.createdAt >= startOfDay && !todayRun.error && todayRun.totalExtracted > 0) {
-        if (options.retryFlagged) {
-          const flaggedCount = await prisma.videoPricingSnapshot.count({
-            where: { provider: providerId, source: 'flagged', createdAt: { gte: startOfDay } },
-          });
-          if (flaggedCount > 0) {
-            console.log(`${config.displayName}: ${flaggedCount} flagged video model(s) today, retrying`);
-          } else {
-            console.log(`${config.displayName}: already verified today (no flagged), skipping`);
-            totalModels += todayRun.totalExtracted;
-            continue;
-          }
-        } else {
-          console.log(`${config.displayName}: already verified today (${todayRun.totalExtracted} video models), skipping`);
+      if (!options.providers) {
+        const todayRun = await history.latest();
+        if (todayRun && todayRun.createdAt >= startOfDay && !todayRun.error && todayRun.totalExtracted > 0) {
           totalModels += todayRun.totalExtracted;
           continue;
         }

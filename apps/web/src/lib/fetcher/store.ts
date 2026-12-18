@@ -363,7 +363,7 @@ export async function getKnownModelIds(): Promise<Set<string>> {
   return new Set([...staticIds, ...dbIds].filter((id) => !retiredModels.has(id)));
 }
 
-type PricingCategory = 'text' | 'image' | 'video' | 'avatar' | 'tts' | 'stt' | 'music';
+export type PricingCategory = 'text' | 'image' | 'video' | 'avatar' | 'tts' | 'stt' | 'music';
 
 export function fetchRunHistory(category: PricingCategory, providerId: string) {
   // Legacy unscoped rows may belong to a different category.
@@ -403,7 +403,7 @@ export function fetchRunHistory(category: PricingCategory, providerId: string) {
 
 export function pendingCarries<T extends {
   provider: string; modelId: string; source: string; createdAt: Date;
-}>(rows: readonly T[]): T[] {
+}>(rows: readonly T[], source: 'carried' | 'flagged' = 'carried'): T[] {
   // A retry may have verified a carried price later in the same UTC day.
   // Preserve history and require an unambiguous latest verification.
   const latest = new Map<string, { time: number; verified: boolean }>();
@@ -418,7 +418,7 @@ export function pendingCarries<T extends {
       previous.verified = false;
     }
   }
-  return rows.filter(row => row.source === 'carried' && !latest.get(key(row))?.verified);
+  return rows.filter(row => row.source === source && !latest.get(key(row))?.verified);
 }
 
 /** Validate today's carried snapshots against the YAML registry.

@@ -1,3 +1,4 @@
+import type { FetchOptions } from './run-fetch';
 import { STATIC_TTS_PRICING } from 'pricetoken';
 import { TTS_PROVIDERS, validateCartesiaRates, validateInworldRate, validateVoxtralRate } from './tts-providers';
 import { fetchPricingPage, fetchPricingPageWithBrowser } from './scraper';
@@ -27,7 +28,7 @@ export interface TtsFetchResult {
   verificationResults: Map<string, TtsVerificationResult>;
 }
 
-export async function runTtsFetch(): Promise<TtsFetchResult> {
+export async function runTtsFetch(options: FetchOptions = {}): Promise<TtsFetchResult> {
   await seedTtsFromStatic(STATIC_TTS_PRICING);
 
   let totalModels = 0;
@@ -37,6 +38,7 @@ export async function runTtsFetch(): Promise<TtsFetchResult> {
   const verificationResults = new Map<string, TtsVerificationResult>();
 
   for (const [providerId, config] of Object.entries(TTS_PROVIDERS)) {
+    if (options.providers && !options.providers.has(providerId)) continue;
     const history = fetchRunHistory('tts', providerId);
     try {
       console.log(`Fetching TTS pricing for ${config.displayName}...`);

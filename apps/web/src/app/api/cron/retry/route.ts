@@ -1,3 +1,4 @@
+import { assessRun, needsRetry, retryProviders } from '@/lib/fetcher/run-status';
 import { prisma } from '@/lib/prisma';
 import { deleteByPattern } from '@/lib/redis';
 import { apiSuccess, apiError } from '@/lib/api-response';
@@ -12,37 +13,37 @@ import { runMusicFetch } from '@/lib/fetcher/run-music-fetch';
 
 const CATEGORIES = {
   text: {
-    run: (retry: boolean) => runPricingFetch({ retryFlagged: retry }),
+    run: runPricingFetch,
     cache: 'pt:cache:pricing:*',
     operation: 'pricing_verification',
   },
   avatar: {
-    run: () => runAvatarFetch(),
+    run: runAvatarFetch,
     cache: 'pt:cache:avatar:*',
     operation: 'avatar_verification',
   },
   image: {
-    run: (retry: boolean) => runImagePricingFetch({ retryFlagged: retry }),
+    run: runImagePricingFetch,
     cache: 'pt:cache:image:*',
     operation: 'image_verification',
   },
   video: {
-    run: (retry: boolean) => runVideoFetch({ retryFlagged: retry }),
+    run: runVideoFetch,
     cache: 'pt:cache:video:*',
     operation: 'video_verification',
   },
   stt: {
-    run: () => runSttFetch(),
+    run: runSttFetch,
     cache: 'pt:cache:stt:*',
     operation: 'stt_verification',
   },
   tts: {
-    run: () => runTtsFetch(),
+    run: runTtsFetch,
     cache: 'pt:cache:tts:*',
     operation: 'tts_verification',
   },
   music: {
-    run: () => runMusicFetch(),
+    run: runMusicFetch,
     cache: 'pt:cache:music:*',
     operation: 'music_verification',
   },
@@ -65,37 +66,27 @@ export async function GET(request: Request) {
 
   const startOfDay = new Date(new Date().toISOString().split('T')[0] + 'T00:00:00Z');
 
-  // Find today's best run per category
   const todayRuns = await prisma.fetchRunSummary.findMany({
     where: { createdAt: { gte: startOfDay } },
     orderBy: { createdAt: 'desc' },
+    distinct: ['category'],
   });
-
-  const bestByCategory = new Map<string, string>();
-  for (const run of todayRuns) {
-    const existing = bestByCategory.get(run.category);
-    // Priority: success > partial > failed > unknown
-    if (!existing || statusPriority(run.status) > statusPriority(existing)) {
-      bestByCategory.set(run.category, run.status);
-    }
+  if (!todayRuns.length) {
+    return apiSuccess({ message: 'No runs to retry today', retried: [] });
   }
 
-  // Determine which categories need retry
   const toRetry: { category: Category; reason: string }[] = [];
   for (const category of Object.keys(CATEGORIES) as Category[]) {
-    const bestStatus = bestByCategory.get(category);
-    if (!bestStatus) {
-      toRetry.push({ category, reason: 'never ran today' });
-    } else if (bestStatus === 'failed') {
-      toRetry.push({ category, reason: 'failed' });
-    } else if (bestStatus === 'partial') {
-      toRetry.push({ category, reason: 'partial (has flagged models)' });
+    const run = todayRuns.find(row => row.category === category);
+    if (!run || !needsRetry(run)) continue;
+    if (category === 'text' && run.status === 'failed') {
+      return apiError('Text fetch frozen. Manual review required.', 423);
     }
-    // 'success' and 'resolved' → skip
+    toRetry.push({ category, reason: run.status === 'success' ? 'incomplete' : run.status });
   }
 
-  if (toRetry.length === 0) {
-    return apiSuccess({ message: 'All categories succeeded today, nothing to retry', retried: [] });
+  if (!toRetry.length) {
+    return apiSuccess({ message: 'No incomplete runs today', retried: [] });
   }
 
   console.log(`Retry: ${toRetry.map((r) => `${r.category} (${r.reason})`).join(', ')}`);
@@ -111,19 +102,21 @@ export async function GET(request: Request) {
 
   for (const { category, reason } of toRetry) {
     const config = CATEGORIES[category];
-    const isRetryFlagged = reason.startsWith('partial');
+    if (Date.now() >= startOfDay.getTime() + 86_400_000) {
+      return apiError('Retry window ended at UTC midnight', 409);
+    }
+    const { providers, scoped } = await retryProviders(category, startOfDay);
+    if (!scoped || !providers.size) {
+      results.push({
+        category, reason, status: 'partial', modelsVerified: 0, modelsFlagged: 0,
+        errors: ['No scoped retry available. Review the weekly run.'],
+      });
+      continue;
+    }
 
     try {
-      console.log(`Retrying ${category} (${reason})...`);
-      const result = await config.run(isRetryFlagged);
-
-      const hasUnvalidated = (result.totalUnvalidated ?? 0) > 0;
-      const status =
-        result.errors.length === 0 && !hasUnvalidated
-          ? 'success'
-          : (result.totalModels > 0 || hasUnvalidated)
-            ? 'partial'
-            : 'failed';
+      const result = await config.run({ providers });
+      const { status, modelsFlagged } = await assessRun(category, startOfDay, result);
 
       const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000);
       const costResult = await prisma.apiUsageLog.aggregate({
@@ -137,7 +130,7 @@ export async function GET(request: Request) {
           status,
           providersRun: result.verificationResults.size + result.errors.length,
           modelsVerified: result.totalModels,
-          modelsFlagged: result.totalFlagged,
+          modelsFlagged,
           verificationCost: costResult._sum.costUsd ?? 0,
           errors: result.errors,
         },
@@ -150,7 +143,7 @@ export async function GET(request: Request) {
         reason,
         status,
         modelsVerified: result.totalModels,
-        modelsFlagged: result.totalFlagged,
+        modelsFlagged,
         errors: result.errors,
       });
 
@@ -189,14 +182,4 @@ export async function GET(request: Request) {
     message: allSucceeded ? 'All retries succeeded' : 'Retry completed with issues',
     retried: results,
   });
-}
-
-function statusPriority(status: string): number {
-  switch (status) {
-    case 'success': return 4;
-    case 'resolved': return 3;
-    case 'partial': return 2;
-    case 'failed': return 1;
-    default: return 0;
-  }
 }

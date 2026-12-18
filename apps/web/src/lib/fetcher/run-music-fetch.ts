@@ -1,3 +1,4 @@
+import type { FetchOptions } from './run-fetch';
 import { STATIC_MUSIC_PRICING } from 'pricetoken';
 import { MUSIC_PROVIDERS, checkMusicSource, validateSoundverse } from './music-providers';
 import { fetchPricingPage, fetchPricingPageWithBrowser } from './scraper';
@@ -27,7 +28,7 @@ export interface MusicFetchResult {
   verificationResults: Map<string, MusicVerificationResult>;
 }
 
-export async function runMusicFetch(): Promise<MusicFetchResult> {
+export async function runMusicFetch(options: FetchOptions = {}): Promise<MusicFetchResult> {
   await seedMusicFromStatic(STATIC_MUSIC_PRICING);
 
   let totalModels = 0;
@@ -37,6 +38,7 @@ export async function runMusicFetch(): Promise<MusicFetchResult> {
   const verificationResults = new Map<string, MusicVerificationResult>();
 
   for (const [providerId, config] of Object.entries(MUSIC_PROVIDERS)) {
+    if (options.providers && !options.providers.has(providerId)) continue;
     const history = fetchRunHistory('music', providerId);
     try {
       console.log(`Fetching music pricing for ${config.displayName}...`);
